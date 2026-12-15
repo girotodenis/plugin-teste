@@ -126,9 +126,9 @@ Pages.
 ```bash
 mvn -B -DskipTests package
 python3 scripts/gerar-site.py \
-  --jar target/plugin-teste-1.1.0.jar \
+  --jar target/plugin-teste-1.1.1.jar \
   --properties target/classes/plugin.properties \
-  --version 1.1.0 \
+  --version 1.1.1 \
   --output site
 ```
 
