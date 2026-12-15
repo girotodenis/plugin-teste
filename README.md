@@ -1,12 +1,31 @@
 # plugin-teste
 
-Plugin **Teste** (`teste-plugin`) do NexusMod — tela de testes/notificações e
-contribuição de tema/settings, publicado de forma independente via
-**GitHub Pages**.
+Plugin **Teste** (`teste-plugin`) do NexusMod — tela de testes/notificações,
+contribuição de tema/settings e catálogo de ícones do plugin `plugin-icons`,
+publicado de forma independente via **GitHub Pages**.
 
 - Repositório: https://github.com/girotodenis/plugin-teste
 - Página do plugin (GitHub Pages): https://girotodenis.github.io/plugin-teste/
 - JAR publicado: `https://girotodenis.github.io/plugin-teste/releases/teste-plugin-<versao>.jar`
+
+## Dependências
+
+O descritor declara a dependência obrigatória do plugin de ícones:
+
+```properties
+plugin.dependencies=icons-plugin@>=1.0.0
+```
+
+Com isso o PF4J inicia `icons-plugin` antes deste plugin e delega a busca de
+recursos (`/icons/catalog.properties` e os SVGs em `/icons/<conjunto>/<modo>/`)
+para o classloader da dependência. Na tela **Tela de Teste**, a seção
+**Ícones do plugin-icons** lista todos os temas e ícones fornecidos por ele
+(Lucide, Tabler e Bootstrap Icons nas variantes dark e light).
+
+Ao instalar pelo catálogo do NexusMod, `icons-plugin` é baixado e instalado
+automaticamente; para instalação manual, copie
+`icons-plugin-<versao>.jar` para a mesma pasta `plugins/` antes do
+`teste-plugin`.
 
 ## Requisitos
 
@@ -107,9 +126,9 @@ Pages.
 ```bash
 mvn -B -DskipTests package
 python3 scripts/gerar-site.py \
-  --jar target/plugin-teste-1.0.0.jar \
+  --jar target/plugin-teste-1.1.0.jar \
   --properties target/classes/plugin.properties \
-  --version 1.0.0 \
+  --version 1.1.0 \
   --output site
 ```
 
@@ -153,8 +172,8 @@ a versão, atualize a entrada `teste-plugin` no `plugins.xml` do catálogo:
 plugin-teste/
 ├── .github/workflows/publicar-pages.yml   # build + deploy no GitHub Pages
 ├── scripts/gerar-site.py                  # gera site/, plugin.xml e SHA256SUMS.txt
-├── src/main/java/...                      # código do plugin (PF4J)
-├── src/main/resources/plugin.properties   # descritor (inclui plugin.homepage)
+├── src/main/java/...                      # código do plugin (PF4J) e catálogo de ícones
+├── src/main/resources/plugin.properties   # descritor (inclui plugin.homepage e dependência)
 ├── pom.xml                                # build standalone (Java 25)
 └── README.md
 ```
