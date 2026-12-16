@@ -1,4 +1,4 @@
-package com.dsg.nexusmod.teste.paineis;
+package com.dsg.nexusmod.teste.support;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -18,12 +18,12 @@ import com.dsg.nexusmod.ui.SettingsContributor;
 import com.dsg.nexusmod.ui.SettingsService;
 import com.dsg.nexusmod.ui.TaskNotificationType;
 
-final class TestSupport {
+public final class TestSupport {
 
 	private TestSupport() {
 	}
 
-	static void onEdt(ThrowingRunnable runnable) throws Exception {
+	public static void onEdt(ThrowingRunnable runnable) throws Exception {
 		AtomicReference<Throwable> failure = new AtomicReference<>();
 		SwingUtilities.invokeAndWait(() -> {
 			try {
@@ -40,23 +40,33 @@ final class TestSupport {
 		}
 	}
 
-	interface ThrowingRunnable {
+	public interface ThrowingRunnable {
 		void run() throws Exception;
 	}
 
-	static final class FakeRoot implements ControllerRoot {
-		final List<String> opened = new ArrayList<>();
-		final List<String> toggled = new ArrayList<>();
-		final List<String> firedEvents = new ArrayList<>();
-		final List<MenuItem> menuItems = new ArrayList<>();
-		final List<ControllerContent<? extends JPanel>> shownContents = new ArrayList<>();
-		int refreshCount;
-		int closeCount;
-		int collapseCount;
-		int expandCount;
+	public record Notification(String message, TaskNotificationType type) {
+	}
+
+	public record MenuEvent(String menu, String event, Object value) {
+	}
+
+	public static final class FakeRoot implements ControllerRoot {
+		public final List<String> opened = new ArrayList<>();
+		public final List<String> toggled = new ArrayList<>();
+		public final List<String> firedEvents = new ArrayList<>();
+		public final List<Object> firedObjects = new ArrayList<>();
+		public final List<MenuItem> menuItems = new ArrayList<>();
+		public final List<ControllerContent<? extends JPanel>> shownContents = new ArrayList<>();
+		public final List<Notification> notifications = new ArrayList<>();
+		public final List<MenuEvent> menuEvents = new ArrayList<>();
+		public int refreshCount;
+		public int closeCount;
+		public int collapseCount;
+		public int expandCount;
 
 		@Override
 		public <T> void fireEvent(T event) {
+			firedObjects.add(event);
 		}
 
 		@Override
@@ -66,6 +76,7 @@ final class TestSupport {
 
 		@Override
 		public <T> void menuEvent(String menu, String event, T date) {
+			menuEvents.add(new MenuEvent(menu, event, date));
 		}
 
 		@Override
@@ -88,6 +99,7 @@ final class TestSupport {
 
 		@Override
 		public void addNotification(String message, TaskNotificationType type) {
+			notifications.add(new Notification(message, type));
 		}
 
 		@Override
@@ -138,7 +150,7 @@ final class TestSupport {
 		}
 	}
 
-	static final class InMemorySettings implements SettingsService {
+	public static final class InMemorySettings implements SettingsService {
 		private final Map<String, Map<String, String>> data = new LinkedHashMap<>();
 
 		@Override

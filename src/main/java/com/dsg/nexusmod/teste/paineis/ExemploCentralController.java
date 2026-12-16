@@ -33,7 +33,7 @@ public class ExemploCentralController implements ControllerContent<JPanel>, OnIn
 
 		JLabel tituloLabel = new JLabel("Exemplo de UI de plugins — tela central");
 		tituloLabel.setFont(tituloLabel.getFont().deriveFont(Font.BOLD, 16f));
-		JLabel descricaoLabel = new JLabel("<html><div style='width:520px'>"
+		JLabel descricaoLabel = new JLabel("<html><div style='width:520'>"
 				+ "Esta tela usa o caminho tradicional (ItemMenu + ControllerContent) e ocupa a área central. "
 				+ "Os botões abaixo comandam os painéis laterais contribuídos pelo mesmo plugin: "
 				+ "DOCKED (encolhe o conteúdo) e OVERLAY (flutua por cima sem redimensionar)."

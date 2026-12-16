@@ -19,7 +19,8 @@ import org.junit.jupiter.api.Test;
 
 import com.dsg.nexusmod.controller.ControllerContent;
 import com.dsg.nexusmod.teste.TesteActivator;
-import com.dsg.nexusmod.teste.paineis.TestSupport.FakeRoot;
+import com.dsg.nexusmod.teste.support.TestSupport;
+import com.dsg.nexusmod.teste.support.TestSupport.FakeRoot;
 import com.dsg.nexusmod.ui.FooterMenuItem;
 import com.dsg.nexusmod.ui.SidePanelMode;
 
@@ -182,13 +183,12 @@ class ExemploUiExtensionsTest {
 
 			FakeRoot menuRoot = new FakeRoot();
 			new TesteActivator.ItemMenuImpl().addItemMenu(menuRoot, null);
-			assertTrue(menuRoot.menuItems.stream().anyMatch(item -> "Tela de Teste".equals(item.getText())));
 			var exemplo = menuRoot.menuItems.stream()
-					.filter(item -> "Exemplo de Painéis".equals(item.getText()))
+					.filter(item -> "Painéis e rodapé".equals(item.getText()))
 					.findFirst()
 					.orElseThrow();
 			assertEquals("Teste", exemplo.getGroup());
-			assertEquals(2, exemplo.getOrder());
+			assertEquals(5, exemplo.getOrder());
 			ControllerContent<?> content = exemplo.getController();
 			assertInstanceOf(ExemploCentralController.class, content);
 			assertSame(central.getPanel().getClass(), content.getPanel().getClass());

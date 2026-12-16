@@ -17,7 +17,8 @@ import javax.swing.JLabel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.teste.paineis.TestSupport.InMemorySettings;
+import com.dsg.nexusmod.teste.support.TestSupport;
+import com.dsg.nexusmod.teste.support.TestSupport.InMemorySettings;
 import com.dsg.nexusmod.ui.FooterMenuItem;
 import com.dsg.nexusmod.ui.SidePanelMode;
 import com.dsg.ui.AppController;

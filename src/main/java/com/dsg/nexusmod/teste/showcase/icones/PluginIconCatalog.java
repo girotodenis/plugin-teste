@@ -1,4 +1,4 @@
-package com.dsg.nexusmod.teste.icons;
+package com.dsg.nexusmod.teste.showcase.icones;
 
 import java.io.IOException;
 import java.io.InputStream;

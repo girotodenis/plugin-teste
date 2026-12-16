@@ -41,7 +41,7 @@ public class ExemploPainelController implements ControllerContent<JPanel>, OnIni
 
 		JLabel tituloLabel = new JLabel(titulo);
 		tituloLabel.setFont(tituloLabel.getFont().deriveFont(Font.BOLD, 14f));
-		JLabel descricaoLabel = new JLabel("<html><div style='width:260px'>" + descricao + "</div></html>");
+		JLabel descricaoLabel = new JLabel("<html><div style='width:260'>" + descricao + "</div></html>");
 		JPanel topo = new JPanel(new GridLayout(0, 1, 0, 6));
 		topo.add(tituloLabel);
 		topo.add(descricaoLabel);
