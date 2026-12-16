@@ -7,6 +7,7 @@ import javax.swing.UIManager;
 
 import org.pf4j.Extension;
 
+import com.dsg.nexusmod.events.OpenSettingsRequested;
 import com.dsg.nexusmod.controller.ControllerRoot;
 import com.dsg.nexusmod.ui.FooterAction;
 import com.dsg.nexusmod.ui.FooterMenuItem;
@@ -60,7 +61,7 @@ public class ExemploFooterMenuAction implements FooterAction {
 						}),
 				FooterMenuItem.separator(),
 				new FooterMenuItem("Configurações globais",
-						root -> root.fireEvent("app.openSettings", Boolean.TRUE)));
+						root -> root.fireEvent(new OpenSettingsRequested())));
 	}
 
 	@Override

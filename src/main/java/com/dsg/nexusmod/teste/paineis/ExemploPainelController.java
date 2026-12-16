@@ -12,10 +12,10 @@ import javax.swing.JPanel;
 
 import com.dsg.nexusmod.controller.ControllerContent;
 import com.dsg.nexusmod.controller.ControllerRoot;
-import com.dsg.nexusmod.ui.OnChange;
-import com.dsg.nexusmod.ui.OnDispose;
-import com.dsg.nexusmod.ui.OnHide;
-import com.dsg.nexusmod.ui.OnInit;
+import com.dsg.nexusmod.ui.lifecycle.OnChange;
+import com.dsg.nexusmod.ui.lifecycle.OnDispose;
+import com.dsg.nexusmod.ui.lifecycle.OnHide;
+import com.dsg.nexusmod.ui.lifecycle.OnInit;
 
 /**
  * Conteúdo de exemplo para os painéis laterais DOCKED e OVERLAY. Demonstra o
@@ -23,7 +23,7 @@ import com.dsg.nexusmod.ui.OnInit;
  * e a atualização do realce das ações de rodapé via
  * {@link ControllerRoot#refreshFooterActions()}.
  */
-public class ExemploPainelController implements ControllerContent<JPanel>, OnInit, OnChange, OnHide, OnDispose {
+public class ExemploPainelController implements ControllerContent<JPanel> {
 
 	private final String panelId;
 	private final JPanel panel = new JPanel(new BorderLayout(10, 10));
@@ -86,14 +86,14 @@ public class ExemploPainelController implements ControllerContent<JPanel>, OnIni
 		return panel;
 	}
 
-	@Override
+	@OnInit
 	public void onInit(ControllerRoot contextApp) {
 		this.root = contextApp;
 		initCount++;
 		atualizarLabels();
 	}
 
-	@Override
+	@OnChange
 	public void onChage(ControllerRoot contextApp) {
 		this.root = contextApp;
 		changeCount++;
@@ -102,7 +102,7 @@ public class ExemploPainelController implements ControllerContent<JPanel>, OnIni
 		refreshFooter();
 	}
 
-	@Override
+	@OnHide
 	public void onHide() {
 		hideCount++;
 		ExemploUiState.get().setPanelVisible(panelId, false);
@@ -110,7 +110,7 @@ public class ExemploPainelController implements ControllerContent<JPanel>, OnIni
 		refreshFooter();
 	}
 
-	@Override
+	@OnDispose
 	public void onDispose() {
 		disposeCount++;
 		ExemploUiState.get().setPanelVisible(panelId, false);

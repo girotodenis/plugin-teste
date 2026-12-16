@@ -19,6 +19,7 @@ import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.Test;
 
+import com.dsg.nexusmod.events.OpenSettingsRequested;
 import com.dsg.nexusmod.controller.ControllerContent;
 import com.dsg.nexusmod.model.Progress;
 import com.dsg.nexusmod.teste.ShowcaseMenus;
@@ -177,7 +178,7 @@ class ShowcaseTest {
 			assertEquals("true", settings.get(TesteSettings.NAMESPACE, TesteSettings.SHOW_TIP, "false"));
 
 			findButton(controller.getPanel(), "Abrir Configurações globais").doClick();
-			assertTrue(root.firedEvents.contains("app.openSettings"));
+			assertTrue(root.firedObjects.stream().anyMatch(OpenSettingsRequested.class::isInstance));
 		});
 	}
 

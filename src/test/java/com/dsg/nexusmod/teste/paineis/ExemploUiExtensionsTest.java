@@ -17,6 +17,7 @@ import javax.swing.JPanel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.dsg.nexusmod.events.OpenSettingsRequested;
 import com.dsg.nexusmod.controller.ControllerContent;
 import com.dsg.nexusmod.teste.TesteActivator;
 import com.dsg.nexusmod.teste.support.TestSupport;
@@ -109,7 +110,7 @@ class ExemploUiExtensionsTest {
 			aberto.get(4).action().accept(root);
 			assertEquals(1, root.expandCount);
 			aberto.get(6).action().accept(root);
-			assertEquals(List.of("app.openSettings"), root.firedEvents);
+			assertEquals(1, root.firedObjects.stream().filter(OpenSettingsRequested.class::isInstance).count());
 
 			aberto.get(1).action().accept(root);
 			assertEquals(List.of(ExemploUiState.DOCKED_PANEL_ID, ExemploUiState.OVERLAY_PANEL_ID), root.opened);
@@ -179,7 +180,7 @@ class ExemploUiExtensionsTest {
 			assertEquals(1, root.collapseCount);
 			assertEquals(1, root.expandCount);
 			assertEquals(1, root.closeCount);
-			assertEquals(List.of("app.openSettings"), root.firedEvents);
+			assertEquals(1, root.firedObjects.stream().filter(OpenSettingsRequested.class::isInstance).count());
 
 			FakeRoot menuRoot = new FakeRoot();
 			new TesteActivator.ItemMenuImpl().addItemMenu(menuRoot, null);

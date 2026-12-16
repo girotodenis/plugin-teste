@@ -10,19 +10,20 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
+import com.dsg.nexusmod.events.OpenSettingsRequested;
 import com.dsg.nexusmod.controller.ControllerContent;
 import com.dsg.nexusmod.controller.ControllerRoot;
-import com.dsg.nexusmod.ui.OnChange;
-import com.dsg.nexusmod.ui.OnDispose;
-import com.dsg.nexusmod.ui.OnHide;
-import com.dsg.nexusmod.ui.OnInit;
+import com.dsg.nexusmod.ui.lifecycle.OnChange;
+import com.dsg.nexusmod.ui.lifecycle.OnDispose;
+import com.dsg.nexusmod.ui.lifecycle.OnHide;
+import com.dsg.nexusmod.ui.lifecycle.OnInit;
 
 /**
  * Tela central de comparação entre o caminho tradicional
  * ({@code ItemMenu} + {@code ControllerContent}) e os painéis laterais do
  * exemplo.
  */
-public class ExemploCentralController implements ControllerContent<JPanel>, OnInit, OnChange, OnHide, OnDispose {
+public class ExemploCentralController implements ControllerContent<JPanel> {
 
 	private final JPanel panel = new JPanel(new BorderLayout(10, 10));
 	private final JLabel statusLabel = new JLabel();
@@ -62,23 +63,23 @@ public class ExemploCentralController implements ControllerContent<JPanel>, OnIn
 		return panel;
 	}
 
-	@Override
+	@OnInit
 	public void onInit(ControllerRoot contextApp) {
 		this.root = contextApp;
 		atualizarStatus();
 	}
 
-	@Override
+	@OnChange
 	public void onChage(ControllerRoot contextApp) {
 		this.root = contextApp;
 		atualizarStatus();
 	}
 
-	@Override
+	@OnHide
 	public void onHide() {
 	}
 
-	@Override
+	@OnDispose
 	public void onDispose() {
 		this.root = null;
 	}
@@ -102,7 +103,7 @@ public class ExemploCentralController implements ControllerContent<JPanel>, OnIn
 			case "collapse" -> current.collapseSidePanel();
 			case "expand" -> current.expandSidePanel();
 			case "close" -> current.closeSidePanel();
-			case "settings" -> current.fireEvent("app.openSettings", Boolean.TRUE);
+			case "settings" -> current.fireEvent(new OpenSettingsRequested());
 			default -> {
 			}
 		}

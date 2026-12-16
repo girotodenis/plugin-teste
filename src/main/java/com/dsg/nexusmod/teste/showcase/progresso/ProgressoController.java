@@ -9,13 +9,13 @@ import javax.swing.SwingUtilities;
 
 import com.dsg.nexusmod.teste.showcase.ShowcaseControllerSupport;
 import com.dsg.nexusmod.teste.showcase.ShowcaseUi;
-import com.dsg.nexusmod.ui.OnHide;
+import com.dsg.nexusmod.ui.lifecycle.OnHide;
 
 /**
  * Exemplo de trabalho em segundo plano com {@code SwingWorker}: publica
  * progresso para o rodapé, pode ser cancelado e é interrompido ao sair da tela.
  */
-public class ProgressoController extends ShowcaseControllerSupport<JPanel> implements OnHide {
+public class ProgressoController extends ShowcaseControllerSupport<JPanel> {
 
 	private final JLabel statusLabel = new JLabel("Pronto para iniciar.");
 	private final int delayMs;
@@ -69,7 +69,7 @@ public class ProgressoController extends ShowcaseControllerSupport<JPanel> imple
 		}
 	}
 
-	@Override
+	@OnHide
 	public void onHide() {
 		if (task != null && !task.isDone()) {
 			task.cancel(true);

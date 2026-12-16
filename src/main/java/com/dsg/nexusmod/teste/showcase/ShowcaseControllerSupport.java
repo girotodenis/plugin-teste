@@ -4,14 +4,14 @@ import javax.swing.JPanel;
 
 import com.dsg.nexusmod.controller.ControllerContent;
 import com.dsg.nexusmod.controller.ControllerRoot;
-import com.dsg.nexusmod.ui.OnChange;
-import com.dsg.nexusmod.ui.OnInit;
+import com.dsg.nexusmod.ui.lifecycle.OnChange;
+import com.dsg.nexusmod.ui.lifecycle.OnInit;
 
 /**
  * Base das telas centrais do showcase: guarda o {@link ControllerRoot} e
  * fornece a navegação de volta para a tela inicial.
  */
-public abstract class ShowcaseControllerSupport<T extends JPanel> implements ControllerContent<T>, OnInit, OnChange {
+public abstract class ShowcaseControllerSupport<T extends JPanel> implements ControllerContent<T> {
 
 	protected final T panel;
 	protected ControllerRoot root;
@@ -25,12 +25,12 @@ public abstract class ShowcaseControllerSupport<T extends JPanel> implements Con
 		return panel;
 	}
 
-	@Override
+	@OnInit
 	public void onInit(ControllerRoot contextApp) {
 		this.root = contextApp;
 	}
 
-	@Override
+	@OnChange
 	public void onChage(ControllerRoot contextApp) {
 		this.root = contextApp;
 	}

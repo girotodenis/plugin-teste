@@ -7,6 +7,7 @@ import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
+import com.dsg.nexusmod.events.OpenSettingsRequested;
 import com.dsg.nexusmod.teste.TesteActivator;
 import com.dsg.nexusmod.teste.TesteSettings;
 import com.dsg.nexusmod.teste.showcase.ShowcaseControllerSupport;
@@ -59,11 +60,11 @@ public class ConfiguracaoController extends ShowcaseControllerSupport<JPanel> {
 		JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
 		actions.add(ShowcaseUi.button("Abrir Configurações globais", () -> {
 			if (root != null) {
-				root.fireEvent("app.openSettings", Boolean.TRUE);
+				root.fireEvent(new OpenSettingsRequested());
 			}
 		}));
 		ShowcaseUi.addRow(content, actions);
-		ShowcaseUi.addRow(content, ShowcaseUi.code("root.fireEvent(\"app.openSettings\", Boolean.TRUE)"));
+		ShowcaseUi.addRow(content, ShowcaseUi.code("root.fireEvent(new OpenSettingsRequested())"));
 		ShowcaseUi.finishVertical(content);
 
 		panel.add(content, BorderLayout.CENTER);
