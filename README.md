@@ -78,26 +78,28 @@ Pages.
 1. **Atualize a versão** no `pom.xml`:
 
    ```xml
-   <version>1.0.1</version>
+   <version>1.1.4</version>
    ```
 
    Use SemVer (`MAJOR.MINOR.PATCH`). A tag deve ser exatamente `v` + essa
    versão. Não edite `plugin.version` no `plugin.properties` (ele usa
-   `${project.version}`).
+   `${project.version}`). Se a nova versão exigir uma versão mínima do
+   NexusMod, ajuste `plugin.minAppVersion` em `plugin.properties`.
 
 2. **Faça commit e push** da alteração na branch `main`:
 
    ```bash
-   git add pom.xml
-   git commit -m "Bump plugin version to 1.0.1"
+   git add pom.xml src/main/resources/plugin.properties
+   git commit -m "Bump plugin version to 1.1.4"
    git push origin main
    ```
 
-3. **Crie e envie a tag** correspondente:
+3. **Crie e envie a tag** correspondente. Prefira tag anotada para que a
+   mensagem seja publicada em `<notes>` no `plugin.xml`:
 
    ```bash
-   git tag v1.0.1
-   git push origin v1.0.1
+   git tag -a v1.1.4 -m "Descrição da mudança."
+   git push origin v1.1.4
    ```
 
 4. O workflow irá automaticamente:
@@ -109,13 +111,17 @@ Pages.
      `site/releases/teste-plugin-<versao>.jar`;
    - publicar `site/` no GitHub Pages.
 
+   O `site/plugin.xml` contém todos os metadados da versão publicada:
+   `version`, `downloadUrl`, `sha256`, `sizeBytes`, `minAppVersion`, `notes`
+   (mensagem da tag) e `publishedAt`.
+
 5. Confira os arquivos publicados:
 
    ```text
    https://girotodenis.github.io/plugin-teste/
    https://girotodenis.github.io/plugin-teste/plugin.xml
    https://girotodenis.github.io/plugin-teste/SHA256SUMS.txt
-   https://girotodenis.github.io/plugin-teste/releases/teste-plugin-1.0.1.jar
+   https://girotodenis.github.io/plugin-teste/releases/teste-plugin-1.1.4.jar
    ```
 
 > Cada versão é imutável: não reutilize nem sobrescreva uma tag/JAR já
@@ -126,9 +132,10 @@ Pages.
 ```bash
 mvn -B -DskipTests package
 python3 scripts/gerar-site.py \
-  --jar target/plugin-teste-1.1.2.jar \
+  --jar target/plugin-teste-1.1.3.jar \
   --properties target/classes/plugin.properties \
-  --version 1.1.2 \
+  --version 1.1.3 \
+  --notes "Descrição da mudança." \
   --output site
 ```
 
@@ -137,34 +144,43 @@ publica o site gerado para a tag atual (o JAR fica em
 `releases/teste-plugin-<versao>.jar`); o rollback para versões anteriores no
 NexusMod usa o backup local do app.
 
-## Registrar a versão no catálogo XML
+## Catálogo XML
 
-O aplicativo descobre atualizações por um catálogo XML central. Após publicar
-a versão, atualize a entrada `teste-plugin` no `plugins.xml` do catálogo:
+O catálogo central do NexusMod guarda apenas os dados de descoberta do
+plugin (`id`, nome, descrição e URL). Os metadados da versão publicada ficam
+no `plugin.xml` do próprio repositório do plugin, gerado pelo workflow:
 
 ```xml
 <plugin id="teste-plugin">
   <name>Teste</name>
-  <version>1.0.1</version>
-  <description>Tela teste com icones padrões do sistema</description>
+  <description>Tela teste com icones padrões do sistema e do plugin-icons</description>
   <url>https://girotodenis.github.io/plugin-teste/</url>
-  <downloadUrl>https://girotodenis.github.io/plugin-teste/releases/teste-plugin-1.0.1.jar</downloadUrl>
-  <sha256>COLE_AQUI_O_SHA256_DO_JAR</sha256>
-  <sizeBytes>COLE_AQUI_O_TAMANHO_EM_BYTES</sizeBytes>
-  <minAppVersion>0.0.1</minAppVersion>
-  <releaseNotes>Descrição da mudança.</releaseNotes>
-  <publishedAt>2026-12-15T12:00:00Z</publishedAt>
 </plugin>
 ```
 
-- `sha256` e `sizeBytes` disponíveis em
-  `https://girotodenis.github.io/plugin-teste/SHA256SUMS.txt` e no
-  `plugin.xml` publicado.
-- Se `downloadUrl` for omitido, o app assume
-  `https://girotodenis.github.io/plugin-teste/releases/<plugin.id>-<version>.jar`,
-  que corresponde a `teste-plugin-<version>.jar`.
-- A URL do catálogo XML fica configurável em **Configurações → Plugins** no
-  NexusMod.
+O app consulta `https://girotodenis.github.io/plugin-teste/plugin.xml` para
+obter `version`, `downloadUrl`, `sha256`, `sizeBytes`, `minAppVersion`,
+`notes` e `publishedAt`. Por isso, depois que o plugin já está cadastrado no
+catálogo, **publicar uma nova versão não exige alterar o catálogo central**:
+basta enviar a nova tag do plugin.
+
+A dependência `icons-plugin` continua sendo resolvida pelo catálogo central:
+ao instalar o `teste-plugin`, o app lê a entrada `icons-plugin` e baixa o
+`plugin.xml` do `plugin-icons` automaticamente.
+
+Se precisar ajustar nome, descrição ou URL no catálogo central, use o script
+do repositório de catálogo:
+
+```bash
+python3 scripts/atualizar-catalogo.py \
+  --id teste-plugin \
+  --name "Teste" \
+  --description "Tela teste com icones padrões do sistema e do plugin-icons" \
+  --url https://girotodenis.github.io/plugin-teste/
+```
+
+A URL do catálogo XML fica configurável em **Configurações → Plugins** no
+NexusMod.
 
 ## Estrutura do repositório
 
@@ -173,7 +189,7 @@ plugin-teste/
 ├── .github/workflows/publicar-pages.yml   # build + deploy no GitHub Pages
 ├── scripts/gerar-site.py                  # gera site/, plugin.xml e SHA256SUMS.txt
 ├── src/main/java/...                      # código do plugin (PF4J) e catálogo de ícones
-├── src/main/resources/plugin.properties   # descritor (inclui plugin.homepage e dependência)
+├── src/main/resources/plugin.properties   # descritor (inclui homepage, minAppVersion e dependência)
 ├── pom.xml                                # build standalone (Java 25)
 └── README.md
 ```
