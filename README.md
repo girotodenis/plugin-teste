@@ -198,13 +198,13 @@ copia o valor ao clicar e confirma com notificação de sucesso (ou aviso se a
 
 - **Java 25+**
 - **Maven 3.9+**
-- Acesso à API base do NexusMod (`pf4j-common` versão `0.0.1`) no repositório
+- Acesso à API base do NexusMod (`nexusmod-api` versão `1.0.0`) no repositório
   Maven local. Na primeira vez (ou após mudanças na base):
 
 ```bash
 git clone https://github.com/girotodenis/NexusMod.git
 cd NexusMod
-mvn -B -pl pf4j-common,ui-core -am install -DskipTests
+mvn -B -pl nexusmod-api -am install -DskipTests
 ```
 
 ## Compilar e testar localmente
@@ -263,7 +263,7 @@ Pages.
 1. **Atualize a versão** no `pom.xml`:
 
    ```xml
-   <version>1.2.0</version>
+   <version>1.3.0</version>
    ```
 
    Use SemVer (`MAJOR.MINOR.PATCH`). A tag deve ser exatamente `v` + essa
@@ -275,7 +275,7 @@ Pages.
 
    ```bash
    git add pom.xml src/main/resources/plugin.properties
-   git commit -m "Bump plugin version to 1.2.0"
+   git commit -m "Bump plugin version to 1.3.0"
    git push origin main
    ```
 
@@ -283,12 +283,12 @@ Pages.
    mensagem seja publicada em `<notes>` no `plugin.xml`:
 
    ```bash
-   git tag -a v1.2.0 -m "Showcase com menus, exemplos documentados e capturas."
-   git push origin v1.2.0
+   git tag -a v1.3.0 -m "Showcase com menus, exemplos documentados e capturas."
+   git push origin v1.3.0
    ```
 
 4. O workflow irá automaticamente:
-   - instalar `pf4j-common` da base `girotodenis/NexusMod`;
+   - instalar `nexusmod-api` da base `girotodenis/NexusMod`;
    - compilar o plugin e gerar `target/plugin-teste-<versao>.jar`;
    - validar que a versão gerada em `target/classes/plugin.properties` é igual
      à tag;
@@ -306,7 +306,7 @@ Pages.
    https://girotodenis.github.io/plugin-teste/
    https://girotodenis.github.io/plugin-teste/plugin.xml
    https://girotodenis.github.io/plugin-teste/SHA256SUMS.txt
-   https://girotodenis.github.io/plugin-teste/releases/teste-plugin-1.2.0.jar
+   https://girotodenis.github.io/plugin-teste/releases/teste-plugin-1.3.0.jar
    ```
 
 > Cada versão é imutável: não reutilize nem sobrescreva uma tag/JAR já
@@ -317,9 +317,9 @@ Pages.
 ```bash
 mvn -B -DskipTests package
 python3 scripts/gerar-site.py \
-  --jar target/plugin-teste-1.2.0.jar \
+  --jar target/plugin-teste-1.3.0.jar \
   --properties target/classes/plugin.properties \
-  --version 1.2.0 \
+  --version 1.3.0 \
   --notes "Showcase com menus, exemplos documentados e capturas." \
   --output site
 ```
