@@ -14,6 +14,8 @@ import com.dsg.nexusmod.controller.ControllerRoot;
 import com.dsg.nexusmod.controller.MenuItem;
 import com.dsg.nexusmod.osgi.CoreResourses;
 import com.dsg.nexusmod.osgi.OsgiPlugin;
+import com.dsg.nexusmod.teste.paineis.ExemploCentralController;
+import com.dsg.nexusmod.teste.paineis.ExemploUiState;
 import com.dsg.nexusmod.ui.ItemMenu;
 import com.dsg.nexusmod.ui.SettingsContributor;
 import com.dsg.nexusmod.ui.ThemeContributor;
@@ -32,6 +34,7 @@ public class TesteActivator extends Plugin {
     }
     
     public void start() {
+    	ExemploUiState.reset();
     	if (testeController == null) {
     		testeController = new TesteController();
     	}
@@ -43,6 +46,7 @@ public class TesteActivator extends Plugin {
     	if (testeController != null) {
 			testeController.stop();
 		}
+    	ExemploUiState.reset();
     }
     
     public void delete() {
@@ -51,6 +55,7 @@ public class TesteActivator extends Plugin {
     		testeController.stop();
     		testeController = null;
     	}
+    	ExemploUiState.reset();
     }
 
     @Extension
@@ -77,6 +82,15 @@ public class TesteActivator extends Plugin {
 										.order(1)
 										.icon(UIManager.getIcon("FileChooser.detailsViewIcon"))
 										.controller(()->testeController)
+									.build()
+			);
+
+			root.addMenuItem(MenuItem.builder()
+										.text("Exemplo de Painéis")
+										.group("Teste")
+										.order(2)
+										.icon(UIManager.getIcon("FileChooser.newFolderIcon"))
+										.controller(ExemploCentralController::new)
 									.build()
 			);
 			

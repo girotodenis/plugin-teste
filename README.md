@@ -1,7 +1,8 @@
 # plugin-teste
 
 Plugin **Teste** (`teste-plugin`) do NexusMod — tela de testes/notificações,
-contribuição de tema/settings e catálogo de ícones do plugin `plugin-icons`,
+exemplo de UI extensível (rodapé e painéis laterais `DOCKED`/`OVERLAY`), contribuição de
+tema/settings e catálogo de ícones do plugin `plugin-icons`,
 publicado de forma independente via **GitHub Pages**.
 
 - Repositório: https://github.com/girotodenis/plugin-teste
@@ -27,6 +28,25 @@ automaticamente; para instalação manual, copie
 `icons-plugin-<versao>.jar` para a mesma pasta `plugins/` antes do
 `teste-plugin`.
 
+## Exemplo de UI de plugins (versão 1.1.4)
+
+O plugin demonstra os pontos de extensão de UI da base:
+
+- **Tela central:** menu **Teste → Exemplo de Painéis** (`ItemMenu` +
+  `ControllerContent`) com botões para abrir/alternar/recolher/fechar os painéis
+  e comparar com o caminho tradicional (**Teste → Tela de Teste**).
+- **Rodapé:** ícone com ação direta que alterna o painel `DOCKED` (com realce
+  `active()`) e ícone com menu (abrir/fechar `DOCKED`/`OVERLAY`, recolher,
+  expandir, configurações globais).
+- **Painéis laterais:** `Exemplo Docked` (`SidePanelMode.DOCKED`, colapsável,
+  largura redimensionável) e `Exemplo Overlay` (`SidePanelMode.OVERLAY`,
+  colapsável, flutua sem redimensionar o conteúdo central).
+
+O estado do painel é atualizado no ciclo de vida
+`OnInit`/`OnChange`/`OnHide`/`OnDispose`; a base persiste aberto, recolhido,
+largura e painel ativo por painel e remove rodapé/painéis ao desinstalar ou
+atualizar o plugin.
+
 ## Requisitos
 
 - **Java 25+**
@@ -37,7 +57,7 @@ automaticamente; para instalação manual, copie
 ```bash
 git clone https://github.com/girotodenis/NexusMod.git
 cd NexusMod
-mvn -B -pl pf4j-common -am install -DskipTests
+mvn -B -pl pf4j-common,ui-core -am install -DskipTests
 ```
 
 ## Compilar localmente
@@ -132,9 +152,9 @@ Pages.
 ```bash
 mvn -B -DskipTests package
 python3 scripts/gerar-site.py \
-  --jar target/plugin-teste-1.1.3.jar \
+  --jar target/plugin-teste-1.1.4.jar \
   --properties target/classes/plugin.properties \
-  --version 1.1.3 \
+  --version 1.1.4 \
   --notes "Descrição da mudança." \
   --output site
 ```

@@ -4,7 +4,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>com.dsg.nexusmod</groupId>
 	<artifactId>plugin-teste</artifactId>
-	<version>1.1.3</version>
+	<version>1.1.4</version>
 	<packaging>jar</packaging>
 	<name>NexusMod plugin - Teste</name>
 
@@ -17,7 +17,8 @@
 		<pf4j.version>3.13.0</pf4j.version>
 		<slf4j.version>2.0.17</slf4j.version>
 		<flatlaf.version>3.6</flatlaf.version>
-		<project.build.outputTimestamp>2026-12-15T19:07:53Z</project.build.outputTimestamp>
+		<junit.version>5.13.4</junit.version>
+		<project.build.outputTimestamp>2026-12-16T12:00:00Z</project.build.outputTimestamp>
 	</properties>
 
 	<dependencies>
@@ -50,6 +51,20 @@
 			<artifactId>flatlaf-extras</artifactId>
 			<version>${flatlaf.version}</version>
 			<scope>provided</scope>
+		</dependency>
+
+		<!-- Usada apenas nos testes de integração da UI de exemplo -->
+		<dependency>
+			<groupId>com.dsg.nexusmod</groupId>
+			<artifactId>ui-core</artifactId>
+			<version>${nexusmod.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<version>${junit.version}</version>
+			<scope>test</scope>
 		</dependency>
 	</dependencies>
 
@@ -91,6 +106,9 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<version>3.5.4</version>
+				<configuration>
+					<argLine>-Djava.awt.headless=true</argLine>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>
