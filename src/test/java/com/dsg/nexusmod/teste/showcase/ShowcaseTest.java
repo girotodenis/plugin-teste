@@ -19,7 +19,8 @@ import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.controller.MenuHost;
+import com.dsg.nexusmod.di.ApplicationComposer;
+import com.dsg.nexusmod.controller.UiHost;
 import com.dsg.nexusmod.events.MenuItemBadgeChanged;
 import com.dsg.nexusmod.events.MenuItemVisibilityChanged;
 import com.dsg.nexusmod.events.OpenSettingsRequested;
@@ -47,7 +48,9 @@ class ShowcaseTest {
 	@Test
 	void menuRegistraOsItensDoShowcaseOrdenados() {
 		FakeRoot root = new FakeRoot();
-		new TesteActivator.ItemMenuImpl().addItemMenu((MenuHost) root, null);
+		TesteActivator.ShowcaseExtension extension = new TesteActivator.ShowcaseExtension();
+		new ApplicationComposer().configureExtension(extension, new FakeServices());
+		extension.screens().forEach(root::addMenuItem);
 
 		assertEquals(List.of(
 				ShowcaseMenus.HOME,
@@ -58,14 +61,13 @@ class ShowcaseTest {
 				ShowcaseMenus.CORES,
 				ShowcaseMenus.ICONES,
 				ShowcaseMenus.CONFIGURACOES),
-				root.menuItems.stream().map(item -> item.getText()).toList());
+				root.menuItems.stream().map(item -> item.title()).toList());
 		for (int i = 0; i < root.menuItems.size(); i++) {
 			var item = root.menuItems.get(i);
-			assertEquals(ShowcaseMenus.GROUP, item.getGroup());
-			assertEquals(i + 1, item.getOrder());
-			ControllerContent<?> controller = item.getController();
+			assertEquals(ShowcaseMenus.GROUP, item.group());
+			assertEquals(i + 1, item.order());
+			Object controller = item.create();
 			assertNotNull(controller);
-			assertNotNull(controller.getPanel());
 		}
 	}
 

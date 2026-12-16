@@ -1,79 +1,34 @@
 package com.dsg.nexusmod.teste.paineis;
 
-import javax.swing.Icon;
-import javax.swing.UIManager;
+import java.util.List;
 
 import org.pf4j.Extension;
 
-import com.dsg.nexusmod.controller.ControllerContent;
-import com.dsg.nexusmod.ui.SidePanelContributor;
-import com.dsg.nexusmod.ui.SidePanelMode;
+import com.dsg.nexusmod.di.Inject;
 import com.dsg.nexusmod.osgi.PluginServices;
-import com.dsg.nexusmod.osgi.PluginServicesAware;
+import com.dsg.nexusmod.ui.SidePanelDefinition;
+import com.dsg.nexusmod.ui.SidePanelMode;
+import com.dsg.nexusmod.ui.SidePanelProvider;
 
 @Extension
-public class ExemploPainelDockedContributor implements SidePanelContributor, PluginServicesAware {
+public class ExemploPainelDockedContributor implements SidePanelProvider {
 
-	private PluginServices services;
-
-	@Override
-	public void bindServices(PluginServices services) {
-		this.services = services;
-	}
+	@Inject
+	PluginServices services;
 
 	@Override
-	public String id() {
-		return ExemploUiState.DOCKED_PANEL_ID;
-	}
-
-	@Override
-	public String title() {
-		return "Exemplo Docked";
-	}
-
-	@Override
-	public Icon icon() {
-		return UIManager.getIcon("FileChooser.detailsViewIcon");
-	}
-
-	@Override
-	public SidePanelMode mode() {
-		return SidePanelMode.DOCKED;
-	}
-
-	@Override
-	public int preferredWidth() {
-		return 380;
-	}
-
-	@Override
-	public int minWidth() {
-		return 280;
-	}
-
-	@Override
-	public int maxWidth() {
-		return 520;
-	}
-
-	@Override
-	public boolean collapsible() {
-		return true;
-	}
-
-	@Override
-	public boolean startCollapsed() {
-		return false;
-	}
-
-	@Override
-	public int order() {
-		return 10;
-	}
-
-	@Override
-	public ControllerContent<? extends javax.swing.JPanel> createController() {
-		return new ExemploPainelController(id(), "Painel DOCKED (exemplo)",
-				"Painel ao lado do conteúdo, com largura redimensionável e colapso para faixa estreita.", services);
+	public List<SidePanelDefinition> sidePanels() {
+		SidePanelDefinition definition = SidePanelDefinition.builder()
+				.id(ExemploUiState.DOCKED_PANEL_ID)
+				.title("Exemplo Docked")
+				.iconDescription("FileChooser.detailsViewIcon")
+				.mode(SidePanelMode.DOCKED)
+				.maxWidth(520)
+				.order(10)
+				.factory(() -> new ExemploPainelController(ExemploUiState.DOCKED_PANEL_ID,
+						"Painel DOCKED (exemplo)",
+						"Painel ao lado do conteúdo central que encolhe a área de conteúdo.", services))
+				.build();
+		return List.of(definition);
 	}
 }

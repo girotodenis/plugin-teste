@@ -1,49 +1,37 @@
 package com.dsg.nexusmod.teste.paineis;
 
-import javax.swing.Icon;
-import javax.swing.UIManager;
+import java.util.List;
 
 import org.pf4j.Extension;
 
-import com.dsg.nexusmod.controller.SidePanelHost;
+import com.dsg.nexusmod.controller.UiHost;
+import com.dsg.nexusmod.di.Inject;
 import com.dsg.nexusmod.osgi.PluginServices;
-import com.dsg.nexusmod.osgi.PluginServicesAware;
-import com.dsg.nexusmod.ui.FooterAction;
+import com.dsg.nexusmod.ui.FooterActionDefinition;
+import com.dsg.nexusmod.ui.FooterActionProvider;
 
 @Extension
-public class ExemploFooterDockedAction implements FooterAction, PluginServicesAware {
-
-	private PluginServices services;
+public class ExemploFooterDockedAction implements FooterActionProvider {
 
 	public static final String ID = "teste-plugin.footer-docked";
 
-	@Override
-	public String id() {
-		return ID;
-	}
+	@Inject
+	PluginServices services;
 
 	@Override
-	public String tooltip() {
-		return "Alternar painel DOCKED (exemplo)";
+	public List<FooterActionDefinition> footerActions() {
+		FooterActionDefinition action = FooterActionDefinition.builder()
+				.id(ID)
+				.tooltip("Alternar painel DOCKED (exemplo)")
+				.iconDescription("FileChooser.detailsViewIcon")
+				.order(10)
+				.active(() -> ExemploUiState.from(services).isDockedVisible())
+				.onAction(this::toggle)
+				.build();
+		return List.of(action);
 	}
 
-	@Override
-	public Icon icon() {
-		return UIManager.getIcon("FileChooser.detailsViewIcon");
-	}
-
-	@Override
-	public int order() {
-		return 10;
-	}
-
-	@Override
-	public void bindServices(PluginServices services) {
-		this.services = services;
-	}
-
-	@Override
-	public void onAction(SidePanelHost root) {
+	private void toggle(UiHost root) {
 		if (root == null) {
 			return;
 		}
@@ -55,10 +43,5 @@ public class ExemploFooterDockedAction implements FooterAction, PluginServicesAw
 		state.setPanelVisible(ExemploUiState.DOCKED_PANEL_ID, abrir);
 		root.toggleSidePanel(ExemploUiState.DOCKED_PANEL_ID);
 		root.refreshFooterActions();
-	}
-
-	@Override
-	public boolean active() {
-		return ExemploUiState.from(services).isDockedVisible();
 	}
 }
