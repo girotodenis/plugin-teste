@@ -204,7 +204,7 @@ copia o valor ao clicar e confirma com notificação de sucesso (ou aviso se a
 ```bash
 git clone https://github.com/girotodenis/NexusMod.git
 cd NexusMod
-mvn -B -pl nexusmod-api -am install -DskipTests
+mvn -B -pl nexusmod-presentation,nexusmod-infrastructure -am install -DskipTests
 ```
 
 ## Compilar e testar localmente
@@ -288,7 +288,8 @@ Pages.
    ```
 
 4. O workflow irá automaticamente:
-   - instalar `nexusmod-api` da base `girotodenis/NexusMod`;
+   - instalar os módulos base do NexusMod (`nexusmod-presentation`,
+     `nexusmod-infrastructure` e dependências, incluindo `nexusmod-api`);
    - compilar o plugin e gerar `target/plugin-teste-<versao>.jar`;
    - validar que a versão gerada em `target/classes/plugin.properties` é igual
      à tag;
