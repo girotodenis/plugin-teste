@@ -23,6 +23,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 import com.dsg.nexusmod.controller.ControllerContent;
+import com.dsg.nexusmod.controller.MenuHost;
 import com.dsg.nexusmod.teste.TesteActivator;
 import com.dsg.nexusmod.teste.paineis.ExemploCentralController;
 import com.dsg.nexusmod.teste.paineis.ExemploFooterDockedAction;
@@ -90,7 +91,7 @@ public final class ShowcaseScreenshots {
 		AppController controller = new AppController(app, null);
 		InMemorySettings settings = new InMemorySettings();
 		controller.setAppServices(null, settings);
-		new TesteActivator.ItemMenuImpl().addItemMenu(controller, null);
+		new TesteActivator.ItemMenuImpl().addItemMenu((MenuHost) controller, null);
 		app.loadMenu();
 		controller.addSidePanel(new ExemploPainelDockedContributor(), "teste-plugin");
 		controller.addSidePanel(new ExemploPainelOverlayContributor(), "teste-plugin");

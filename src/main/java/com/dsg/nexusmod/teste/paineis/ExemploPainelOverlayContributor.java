@@ -8,9 +8,18 @@ import org.pf4j.Extension;
 import com.dsg.nexusmod.controller.ControllerContent;
 import com.dsg.nexusmod.ui.SidePanelContributor;
 import com.dsg.nexusmod.ui.SidePanelMode;
+import com.dsg.nexusmod.osgi.PluginServices;
+import com.dsg.nexusmod.osgi.PluginServicesAware;
 
 @Extension
-public class ExemploPainelOverlayContributor implements SidePanelContributor {
+public class ExemploPainelOverlayContributor implements SidePanelContributor, PluginServicesAware {
+
+	private PluginServices services;
+
+	@Override
+	public void bindServices(PluginServices services) {
+		this.services = services;
+	}
 
 	@Override
 	public String id() {
@@ -65,6 +74,6 @@ public class ExemploPainelOverlayContributor implements SidePanelContributor {
 	@Override
 	public ControllerContent<? extends javax.swing.JPanel> createController() {
 		return new ExemploPainelController(id(), "Painel OVERLAY (exemplo)",
-				"Painel ancorado à direita que flutua sobre o conteúdo sem redimensionar a tela central.");
+				"Painel ancorado à direita que flutua sobre o conteúdo sem redimensionar a tela central.", services);
 	}
 }

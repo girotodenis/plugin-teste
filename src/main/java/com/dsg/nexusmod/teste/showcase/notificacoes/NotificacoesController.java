@@ -7,6 +7,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
+import com.dsg.nexusmod.osgi.PluginServices;
 import com.dsg.nexusmod.teste.showcase.ShowcaseControllerSupport;
 import com.dsg.nexusmod.teste.showcase.ShowcaseUi;
 import com.dsg.nexusmod.ui.TaskNotificationType;
@@ -24,7 +25,11 @@ public class NotificacoesController extends ShowcaseControllerSupport<JPanel> {
 	private final JLabel statusLabel = new JLabel("Nenhuma notificação enviada ainda.");
 
 	public NotificacoesController() {
-		super(new JPanel());
+		this(null);
+	}
+
+	public NotificacoesController(PluginServices services) {
+		super(new JPanel(), services);
 		configurePage("Notificações",
 				"TaskNotificationType define a aparência da notificação exibida no canto da janela. "
 						+ "Edite a mensagem, escolha um tipo e clique para enviar.");
@@ -34,7 +39,7 @@ public class NotificacoesController extends ShowcaseControllerSupport<JPanel> {
 		JPanel messageRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
 		messageRow.add(messageField);
 		ShowcaseUi.addRow(content, messageRow);
-		ShowcaseUi.addRow(content, ShowcaseUi.code("root.addNotification(mensagem, TaskNotificationType.INFO)"));
+		ShowcaseUi.addRow(content, ShowcaseUi.code("notifications.addNotification(mensagem, TaskNotificationType.INFO)"));
 
 		ShowcaseUi.addRow(content, ShowcaseUi.sectionTitle("Tipos de notificação"), 10);
 		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
@@ -58,8 +63,8 @@ public class NotificacoesController extends ShowcaseControllerSupport<JPanel> {
 	}
 
 	private void enviar(TaskNotificationType type, String mensagem) {
-		if (root != null) {
-			root.addNotification(mensagem, type);
+		if (notifications != null) {
+			notifications.addNotification(mensagem, type);
 		}
 		statusLabel.setText("Última notificação: " + type + " — " + mensagem);
 	}

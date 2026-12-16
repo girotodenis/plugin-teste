@@ -7,25 +7,25 @@ import java.util.function.Consumer;
 
 import javax.swing.SwingWorker;
 
-import com.dsg.nexusmod.controller.ControllerRoot;
+import com.dsg.nexusmod.events.EventBus;
 import com.dsg.nexusmod.model.Progress;
 
 /**
  * Tarefa de exemplo executada fora da EDT. Publica {@link Progress} no
- * {@code ControllerRoot} para atualizar a barra de progresso do rodapé.
+ * {@link EventBus} para atualizar a barra de progresso do rodapé.
  */
 public class TarefaProgresso extends SwingWorker<Void, Integer> {
 
-	private final ControllerRoot root;
+	private final EventBus events;
 	private final Consumer<String> onStatus;
 	private final int delayMs;
 
-	public TarefaProgresso(ControllerRoot root, Consumer<String> onStatus) {
-		this(root, onStatus, 200);
+	public TarefaProgresso(EventBus events, Consumer<String> onStatus) {
+		this(events, onStatus, 200);
 	}
 
-	public TarefaProgresso(ControllerRoot root, Consumer<String> onStatus, int delayMs) {
-		this.root = root;
+	public TarefaProgresso(EventBus events, Consumer<String> onStatus, int delayMs) {
+		this.events = events;
 		this.onStatus = onStatus;
 		this.delayMs = Math.max(0, delayMs);
 	}
@@ -50,8 +50,8 @@ public class TarefaProgresso extends SwingWorker<Void, Integer> {
 			return;
 		}
 		int latest = chunks.get(chunks.size() - 1);
-		if (root != null) {
-			root.fireEvent(new Progress(latest, "Processando... " + latest + "%"));
+		if (events != null) {
+			events.publish(new Progress(latest, "Processando... " + latest + "%"));
 		}
 		notificar("Progresso: " + latest + "%");
 	}
@@ -59,29 +59,29 @@ public class TarefaProgresso extends SwingWorker<Void, Integer> {
 	@Override
 	protected void done() {
 		if (isCancelled()) {
-			if (root != null) {
-				root.fireEvent(new Progress(0, "Processamento cancelado"));
+			if (events != null) {
+				events.publish(new Progress(0, "Processamento cancelado"));
 			}
 			notificar("Processamento cancelado.");
 			return;
 		}
 		try {
 			get();
-			if (root != null) {
-				root.fireEvent(new Progress(0, "Processamento concluído!"));
+			if (events != null) {
+				events.publish(new Progress(0, "Processamento concluído!"));
 			}
 			notificar("Processamento concluído!");
 		} catch (CancellationException ex) {
-			if (root != null) {
-				root.fireEvent(new Progress(0, "Processamento cancelado"));
+			if (events != null) {
+				events.publish(new Progress(0, "Processamento cancelado"));
 			}
 			notificar("Processamento cancelado.");
 		} catch (InterruptedException ex) {
 			Thread.currentThread().interrupt();
 			notificar("Processamento interrompido.");
 		} catch (ExecutionException ex) {
-			if (root != null) {
-				root.fireEvent(new Progress(0, "Erro no processamento: " + ex.getMessage()));
+			if (events != null) {
+				events.publish(new Progress(0, "Erro no processamento: " + ex.getMessage()));
 			}
 			notificar("Erro no processamento: " + ex.getMessage());
 		}

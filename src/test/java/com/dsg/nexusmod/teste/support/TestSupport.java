@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -14,9 +15,20 @@ import com.dsg.nexusmod.controller.AbstractEventListener;
 import com.dsg.nexusmod.controller.ControllerContent;
 import com.dsg.nexusmod.controller.ControllerRoot;
 import com.dsg.nexusmod.controller.MenuItem;
+import com.dsg.nexusmod.events.EventBus;
+import com.dsg.nexusmod.events.Subscription;
+import com.dsg.nexusmod.osgi.HostEnvironment;
+import com.dsg.nexusmod.osgi.PluginInstallService;
+import com.dsg.nexusmod.osgi.PluginScope;
+import com.dsg.nexusmod.osgi.PluginServices;
+import com.dsg.nexusmod.osgi.Session;
+import com.dsg.nexusmod.osgi.SimplePluginScope;
 import com.dsg.nexusmod.ui.SettingsContributor;
 import com.dsg.nexusmod.ui.SettingsService;
 import com.dsg.nexusmod.ui.TaskNotificationType;
+import com.dsg.nexusmod.updates.DisabledPluginUpdateService;
+import com.dsg.nexusmod.updates.PluginUpdateService;
+import com.dsg.ui.HostEventBus;
 
 public final class TestSupport {
 
@@ -47,44 +59,26 @@ public final class TestSupport {
 	public record Notification(String message, TaskNotificationType type) {
 	}
 
-	public record MenuEvent(String menu, String event, Object value) {
-	}
-
 	public static final class FakeRoot implements ControllerRoot {
 		public final List<String> opened = new ArrayList<>();
 		public final List<String> toggled = new ArrayList<>();
-		public final List<String> firedEvents = new ArrayList<>();
 		public final List<Object> firedObjects = new ArrayList<>();
 		public final List<MenuItem> menuItems = new ArrayList<>();
 		public final List<ControllerContent<? extends JPanel>> shownContents = new ArrayList<>();
 		public final List<Notification> notifications = new ArrayList<>();
-		public final List<MenuEvent> menuEvents = new ArrayList<>();
 		public int refreshCount;
 		public int closeCount;
 		public int collapseCount;
 		public int expandCount;
 
 		@Override
+		@SuppressWarnings("deprecation")
 		public <T> void fireEvent(T event) {
 			firedObjects.add(event);
 		}
 
 		@Override
-		public <T> void fireEvent(String event, T date) {
-			firedEvents.add(event);
-		}
-
-		@Override
-		public <T> void menuEvent(String menu, String event, T date) {
-			menuEvents.add(new MenuEvent(menu, event, date));
-		}
-
-		@Override
 		public <T> void registerEvent(Class<T> eventClass, AbstractEventListener<T> eventListener) {
-		}
-
-		@Override
-		public <T> void registerEvent(String event, AbstractEventListener<T> eventListener) {
 		}
 
 		@Override
@@ -116,7 +110,7 @@ public final class TestSupport {
 		}
 
 		@Override
-		public void updateAll(Class lookAndFeel) {
+		public void updateAll(Class<?> lookAndFeel) {
 		}
 
 		@Override
@@ -147,6 +141,73 @@ public final class TestSupport {
 		@Override
 		public void expandSidePanel() {
 			expandCount++;
+		}
+	}
+
+	public static final class FakeServices implements PluginServices {
+		private final SimplePluginScope scope = new SimplePluginScope("teste-plugin");
+		private final HostEventBus delegateBus = new HostEventBus();
+		public final List<Object> published = new ArrayList<>();
+		private final EventBus recordingBus = new EventBus() {
+			@Override
+			public <T> Subscription subscribe(Class<T> eventType, Consumer<T> listener) {
+				return delegateBus.subscribe(eventType, listener);
+			}
+
+			@Override
+			public <T> void publish(T event) {
+				published.add(event);
+				delegateBus.publish(event);
+			}
+		};
+		private final SettingsService settings;
+
+		public FakeServices() {
+			this(new InMemorySettings());
+		}
+
+		public FakeServices(SettingsService settings) {
+			this.settings = settings;
+		}
+
+		public List<Object> publishedOf(Class<?> type) {
+			return published.stream().filter(type::isInstance).toList();
+		}
+
+		@Override
+		public SettingsService settings() {
+			return settings;
+		}
+
+		@Override
+		public PluginInstallService install() {
+			return null;
+		}
+
+		@Override
+		public HostEnvironment environment() {
+			return null;
+		}
+
+		@Override
+		public EventBus events() {
+			return recordingBus;
+		}
+
+		@Override
+		public PluginUpdateService updates() {
+			return new DisabledPluginUpdateService();
+		}
+
+		@Override
+		public PluginScope scope() {
+			return scope;
+		}
+
+		@Override
+		@Deprecated
+		public Session session() {
+			return null;
 		}
 	}
 

@@ -19,9 +19,12 @@ import org.junit.jupiter.api.Test;
 
 import com.dsg.nexusmod.events.OpenSettingsRequested;
 import com.dsg.nexusmod.controller.ControllerContent;
+import com.dsg.nexusmod.controller.MenuHost;
+import com.dsg.nexusmod.controller.SidePanelHost;
 import com.dsg.nexusmod.teste.TesteActivator;
 import com.dsg.nexusmod.teste.support.TestSupport;
 import com.dsg.nexusmod.teste.support.TestSupport.FakeRoot;
+import com.dsg.nexusmod.teste.support.TestSupport.FakeServices;
 import com.dsg.nexusmod.ui.FooterMenuItem;
 import com.dsg.nexusmod.ui.SidePanelMode;
 
@@ -64,14 +67,15 @@ class ExemploUiExtensionsTest {
 	void footerDiretoAlternaDockedEAtualizaRealce() {
 		ExemploFooterDockedAction action = new ExemploFooterDockedAction();
 		FakeRoot root = new FakeRoot();
+		SidePanelHost host = root;
 		assertFalse(action.active());
 
-		action.onAction(root);
+		action.onAction(host);
 		assertEquals(List.of(ExemploUiState.DOCKED_PANEL_ID), root.toggled);
 		assertTrue(action.active());
 		assertTrue(root.refreshCount >= 1);
 
-		action.onAction(root);
+		action.onAction(host);
 		assertEquals(2, root.toggled.size());
 		assertFalse(action.active());
 	}
@@ -80,6 +84,8 @@ class ExemploUiExtensionsTest {
 	void footerMenuTemItensDinamicosSeparadoresEAcoes() throws Exception {
 		TestSupport.onEdt(() -> {
 			ExemploFooterMenuAction action = new ExemploFooterMenuAction();
+			FakeServices services = new FakeServices();
+			action.bindServices(services);
 			FakeRoot root = new FakeRoot();
 			assertFalse(action.active());
 
@@ -110,19 +116,20 @@ class ExemploUiExtensionsTest {
 			aberto.get(4).action().accept(root);
 			assertEquals(1, root.expandCount);
 			aberto.get(6).action().accept(root);
-			assertEquals(1, root.firedObjects.stream().filter(OpenSettingsRequested.class::isInstance).count());
+			assertEquals(1, services.published.stream().filter(OpenSettingsRequested.class::isInstance).count());
 
 			aberto.get(1).action().accept(root);
 			assertEquals(List.of(ExemploUiState.DOCKED_PANEL_ID, ExemploUiState.OVERLAY_PANEL_ID), root.opened);
-			assertTrue(ExemploUiState.get().isOverlayVisible());
-			assertFalse(ExemploUiState.get().isDockedVisible());
+			ExemploUiState state = ExemploUiState.from(services);
+			assertTrue(state.isOverlayVisible());
+			assertFalse(state.isDockedVisible());
 			List<FooterMenuItem> overlayAberto = action.menuItems();
 			assertEquals("Abrir painel DOCKED", overlayAberto.get(0).text());
 			assertEquals("Fechar painel OVERLAY", overlayAberto.get(1).text());
 
 			overlayAberto.get(1).action().accept(root);
 			assertEquals(1, root.closeCount);
-			assertFalse(ExemploUiState.get().isOverlayVisible());
+			assertFalse(state.isOverlayVisible());
 			assertFalse(action.active());
 		});
 	}
@@ -163,7 +170,8 @@ class ExemploUiExtensionsTest {
 	void telaCentralComparaCaminhosEItemMenuRegistraExemplo() throws Exception {
 		TestSupport.onEdt(() -> {
 			FakeRoot root = new FakeRoot();
-			ExemploCentralController central = new ExemploCentralController();
+			FakeServices services = new FakeServices();
+			ExemploCentralController central = new ExemploCentralController(services);
 			central.onInit(root);
 			central.onChage(root);
 
@@ -180,10 +188,10 @@ class ExemploUiExtensionsTest {
 			assertEquals(1, root.collapseCount);
 			assertEquals(1, root.expandCount);
 			assertEquals(1, root.closeCount);
-			assertEquals(1, root.firedObjects.stream().filter(OpenSettingsRequested.class::isInstance).count());
+			assertEquals(1, services.published.stream().filter(OpenSettingsRequested.class::isInstance).count());
 
 			FakeRoot menuRoot = new FakeRoot();
-			new TesteActivator.ItemMenuImpl().addItemMenu(menuRoot, null);
+			new TesteActivator.ItemMenuImpl().addItemMenu((MenuHost) menuRoot, null);
 			var exemplo = menuRoot.menuItems.stream()
 					.filter(item -> "Painéis e rodapé".equals(item.getText()))
 					.findFirst()

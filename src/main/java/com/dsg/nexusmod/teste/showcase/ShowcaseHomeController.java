@@ -2,12 +2,14 @@ package com.dsg.nexusmod.teste.showcase;
 
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
+import java.util.function.Supplier;
 
 import javax.swing.BorderFactory;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 
-import com.dsg.nexusmod.controller.ControllerRoot;
+import com.dsg.nexusmod.controller.ControllerContent;
+import com.dsg.nexusmod.osgi.PluginServices;
 import com.dsg.nexusmod.teste.paineis.ExemploCentralController;
 import com.dsg.nexusmod.teste.showcase.cores.CoresController;
 import com.dsg.nexusmod.teste.showcase.config.ConfiguracaoController;
@@ -16,15 +18,14 @@ import com.dsg.nexusmod.teste.showcase.menus.MenusController;
 import com.dsg.nexusmod.teste.showcase.notificacoes.NotificacoesController;
 import com.dsg.nexusmod.teste.showcase.progresso.ProgressoController;
 
-/**
- * Tela inicial do showcase: apresenta cada exemplo e navega para a tela
- * correspondente usando o mesmo contrato {@code ItemMenu + ControllerContent}
- * demonstrado pelos itens do menu lateral.
- */
 public class ShowcaseHomeController extends ShowcaseControllerSupport<JPanel> {
 
 	public ShowcaseHomeController() {
-		super(new JPanel());
+		this(null);
+	}
+
+	public ShowcaseHomeController(PluginServices services) {
+		super(new JPanel(), services);
 		ShowcaseUi.configurePage(panel, "Showcase do plugin Teste",
 				"Plugin de referência do NexusMod. Cada cartão abaixo executa um exemplo funcional dos pontos de "
 						+ "extensão da base; abra a seção correspondente no menu Teste ou clique em Abrir.",
@@ -34,19 +35,19 @@ public class ShowcaseHomeController extends ShowcaseControllerSupport<JPanel> {
 		grid.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
 		grid.add(ShowcaseUi.card("Notificações",
 				"Dispara notificações dos cinco tipos de TaskNotificationType, incluindo uma mensagem longa.",
-				"root.addNotification(msg, TaskNotificationType.INFO)",
+				"notifications.addNotification(msg, TaskNotificationType.INFO)",
 				this::abrirNotificacoes));
 		grid.add(ShowcaseUi.card("Progresso em segundo plano",
 				"Executa uma tarefa com SwingWorker e publica o progresso na barra de status do rodapé.",
-				"root.fireEvent(new Progress(valor, texto))",
+				"events.publish(new Progress(valor, texto))",
 				this::abrirProgresso));
 		grid.add(ShowcaseUi.card("Menus e badges",
-				"Atualiza o badge e a visibilidade de um item do menu lateral via eventos.",
-				"root.menuEvent(\"Menus_e_badges\", \"badgeNumber\", n)",
+				"Atualiza o badge e a visibilidade de um item do menu lateral via eventos tipados.",
+				"events.publish(new MenuItemBadgeChanged(id, n))",
 				this::abrirMenus));
 		grid.add(ShowcaseUi.card("Painéis e rodapé",
 				"Demonstra SidePanelContributor DOCKED/OVERLAY e FooterAction com realce de estado.",
-				"SidePanelContributor, FooterAction, refreshFooterActions()",
+				"SidePanelContributor, FooterAction, SidePanelHost",
 				this::abrirPaineis));
 		grid.add(ShowcaseUi.card("Paleta de cores",
 				"Gera tons das cores base e, ao clicar em uma amostra, copia HEX/RGB e dispara notificação.",
@@ -67,38 +68,37 @@ public class ShowcaseHomeController extends ShowcaseControllerSupport<JPanel> {
 		panel.add(scroll, BorderLayout.CENTER);
 	}
 
-	private void navegar(java.util.function.Supplier<com.dsg.nexusmod.controller.ControllerContent<? extends JPanel>> tela) {
-		ControllerRoot current = root;
-		if (current != null) {
-			current.showContent(tela.get());
+	private void navegar(Supplier<ControllerContent<? extends JPanel>> tela) {
+		if (root != null) {
+			root.showContent(tela.get());
 		}
 	}
 
 	private void abrirNotificacoes() {
-		navegar(NotificacoesController::new);
+		navegar(() -> new NotificacoesController(services));
 	}
 
 	private void abrirProgresso() {
-		navegar(ProgressoController::new);
+		navegar(() -> new ProgressoController(services));
 	}
 
 	private void abrirMenus() {
-		navegar(MenusController::new);
+		navegar(() -> new MenusController(services));
 	}
 
 	private void abrirPaineis() {
-		navegar(ExemploCentralController::new);
+		navegar(() -> new ExemploCentralController(services));
 	}
 
 	private void abrirCores() {
-		navegar(CoresController::new);
+		navegar(() -> new CoresController(services));
 	}
 
 	private void abrirIcones() {
-		navegar(IconesController::new);
+		navegar(() -> new IconesController());
 	}
 
 	private void abrirConfiguracoes() {
-		navegar(ConfiguracaoController::new);
+		navegar(() -> new ConfiguracaoController(services == null ? null : services.settings(), services));
 	}
 }

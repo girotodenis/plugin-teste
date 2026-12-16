@@ -8,7 +8,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import com.dsg.nexusmod.events.OpenSettingsRequested;
-import com.dsg.nexusmod.teste.TesteActivator;
+import com.dsg.nexusmod.osgi.PluginServices;
 import com.dsg.nexusmod.teste.TesteSettings;
 import com.dsg.nexusmod.teste.showcase.ShowcaseControllerSupport;
 import com.dsg.nexusmod.teste.showcase.ShowcaseUi;
@@ -23,11 +23,15 @@ public class ConfiguracaoController extends ShowcaseControllerSupport<JPanel> {
 	private final JLabel valorLabel = new JLabel();
 
 	public ConfiguracaoController() {
-		this(TesteActivator.settingsService());
+		this((SettingsService) null, null);
 	}
 
 	public ConfiguracaoController(SettingsService settings) {
-		super(new JPanel());
+		this(settings, null);
+	}
+
+	public ConfiguracaoController(SettingsService settings, PluginServices services) {
+		super(new JPanel(), services);
 		configurePage("Tema e configurações",
 				"O plugin contribui com um LookAndFeel e uma seção nas Configurações globais. "
 						+ "A configuração abaixo usa o mesmo SettingsService da seção contribuída.");
@@ -59,12 +63,12 @@ public class ConfiguracaoController extends ShowcaseControllerSupport<JPanel> {
 		ShowcaseUi.addRow(content, ShowcaseUi.sectionTitle("Atalho"), 10);
 		JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
 		actions.add(ShowcaseUi.button("Abrir Configurações globais", () -> {
-			if (root != null) {
-				root.fireEvent(new OpenSettingsRequested());
+			if (events != null) {
+				events.publish(new OpenSettingsRequested());
 			}
 		}));
 		ShowcaseUi.addRow(content, actions);
-		ShowcaseUi.addRow(content, ShowcaseUi.code("root.fireEvent(new OpenSettingsRequested())"));
+		ShowcaseUi.addRow(content, ShowcaseUi.code("events.publish(new OpenSettingsRequested())"));
 		ShowcaseUi.finishVertical(content);
 
 		panel.add(content, BorderLayout.CENTER);

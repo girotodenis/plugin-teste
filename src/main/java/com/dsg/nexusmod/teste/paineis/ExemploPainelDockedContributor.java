@@ -8,9 +8,18 @@ import org.pf4j.Extension;
 import com.dsg.nexusmod.controller.ControllerContent;
 import com.dsg.nexusmod.ui.SidePanelContributor;
 import com.dsg.nexusmod.ui.SidePanelMode;
+import com.dsg.nexusmod.osgi.PluginServices;
+import com.dsg.nexusmod.osgi.PluginServicesAware;
 
 @Extension
-public class ExemploPainelDockedContributor implements SidePanelContributor {
+public class ExemploPainelDockedContributor implements SidePanelContributor, PluginServicesAware {
+
+	private PluginServices services;
+
+	@Override
+	public void bindServices(PluginServices services) {
+		this.services = services;
+	}
 
 	@Override
 	public String id() {
@@ -65,6 +74,6 @@ public class ExemploPainelDockedContributor implements SidePanelContributor {
 	@Override
 	public ControllerContent<? extends javax.swing.JPanel> createController() {
 		return new ExemploPainelController(id(), "Painel DOCKED (exemplo)",
-				"Painel ao lado do conteúdo, com largura redimensionável e colapso para faixa estreita.");
+				"Painel ao lado do conteúdo, com largura redimensionável e colapso para faixa estreita.", services);
 	}
 }

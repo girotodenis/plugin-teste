@@ -11,6 +11,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 
+import com.dsg.nexusmod.osgi.PluginServices;
 import com.dsg.nexusmod.teste.showcase.ShowcaseControllerSupport;
 import com.dsg.nexusmod.ui.TaskNotificationType;
 
@@ -23,7 +24,11 @@ public class CoresController extends ShowcaseControllerSupport<JPanel> {
 	private final JLabel statusLabel = new JLabel("Clique em uma amostra para copiar HEX e RGB.");
 
 	public CoresController() {
-		super(new JPanel());
+		this(null);
+	}
+
+	public CoresController(PluginServices services) {
+		super(new JPanel(), services);
 		configurePage("Paleta de cores",
 				"Gera 50 tons mais claros e 50 mais escuros para cada cor base do Swing. "
 						+ "Clique em uma amostra para copiar o valor HEX/RGB e exibir uma notificação.");
@@ -54,8 +59,8 @@ public class CoresController extends ShowcaseControllerSupport<JPanel> {
 		}
 		String mensagem = (copiada ? "Cor copiada — " : "Cor selecionada — ") + texto;
 		statusLabel.setText(mensagem);
-		if (root != null) {
-			root.addNotification(mensagem, copiada ? TaskNotificationType.SUCCESS : TaskNotificationType.WARN);
+		if (notifications != null) {
+			notifications.addNotification(mensagem, copiada ? TaskNotificationType.SUCCESS : TaskNotificationType.WARN);
 		}
 	}
 }

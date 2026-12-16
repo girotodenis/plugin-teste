@@ -5,11 +5,15 @@ import javax.swing.UIManager;
 
 import org.pf4j.Extension;
 
-import com.dsg.nexusmod.controller.ControllerRoot;
+import com.dsg.nexusmod.controller.SidePanelHost;
+import com.dsg.nexusmod.osgi.PluginServices;
+import com.dsg.nexusmod.osgi.PluginServicesAware;
 import com.dsg.nexusmod.ui.FooterAction;
 
 @Extension
-public class ExemploFooterDockedAction implements FooterAction {
+public class ExemploFooterDockedAction implements FooterAction, PluginServicesAware {
+
+	private PluginServices services;
 
 	public static final String ID = "teste-plugin.footer-docked";
 
@@ -34,11 +38,16 @@ public class ExemploFooterDockedAction implements FooterAction {
 	}
 
 	@Override
-	public void onAction(ControllerRoot root) {
+	public void bindServices(PluginServices services) {
+		this.services = services;
+	}
+
+	@Override
+	public void onAction(SidePanelHost root) {
 		if (root == null) {
 			return;
 		}
-		ExemploUiState state = ExemploUiState.get();
+		ExemploUiState state = ExemploUiState.from(services);
 		boolean abrir = !state.isDockedVisible();
 		if (abrir) {
 			state.setPanelVisible(ExemploUiState.OVERLAY_PANEL_ID, false);
@@ -50,6 +59,6 @@ public class ExemploFooterDockedAction implements FooterAction {
 
 	@Override
 	public boolean active() {
-		return ExemploUiState.get().isDockedVisible();
+		return ExemploUiState.from(services).isDockedVisible();
 	}
 }
