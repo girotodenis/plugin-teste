@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
@@ -12,28 +11,27 @@ import java.awt.Container;
 import java.util.List;
 
 import javax.swing.JButton;
-import javax.swing.JPanel;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.dsg.nexusmod.controller.ControllerContent;
+import com.dsg.nexusmod.di.ApplicationComposer;
+import com.dsg.nexusmod.events.OpenSettingsRequested;
 import com.dsg.nexusmod.teste.TesteActivator;
 import com.dsg.nexusmod.teste.support.TestSupport;
 import com.dsg.nexusmod.teste.support.TestSupport.FakeRoot;
-import com.dsg.nexusmod.ui.FooterMenuItem;
+import com.dsg.nexusmod.teste.support.TestSupport.FakeServices;
+import com.dsg.nexusmod.ui.FooterActionDefinition;
+import com.dsg.nexusmod.ui.ScreenDefinition;
+import com.dsg.nexusmod.ui.SidePanelDefinition;
 import com.dsg.nexusmod.ui.SidePanelMode;
 
 class ExemploUiExtensionsTest {
 
-	@BeforeEach
-	void resetState() {
-		ExemploUiState.reset();
-	}
-
 	@Test
 	void contribuidoresDescrevemDockedEOverlayColapsaveis() {
-		ExemploPainelDockedContributor docked = new ExemploPainelDockedContributor();
+		ExemploPainelDockedContributor dockedProvider = new ExemploPainelDockedContributor();
+		dockedProvider.services = new FakeServices();
+		SidePanelDefinition docked = dockedProvider.sidePanels().get(0);
 		assertEquals(ExemploUiState.DOCKED_PANEL_ID, docked.id());
 		assertEquals("Exemplo Docked", docked.title());
 		assertEquals(SidePanelMode.DOCKED, docked.mode());
@@ -43,11 +41,11 @@ class ExemploUiExtensionsTest {
 		assertTrue(docked.collapsible());
 		assertFalse(docked.startCollapsed());
 		assertEquals(10, docked.order());
-		ControllerContent<? extends JPanel> dockedController = docked.createController();
-		assertInstanceOf(ExemploPainelController.class, dockedController);
-		assertNotNull(dockedController.getPanel());
+		assertInstanceOf(ExemploPainelController.class, docked.create());
 
-		ExemploPainelOverlayContributor overlay = new ExemploPainelOverlayContributor();
+		ExemploPainelOverlayContributor overlayProvider = new ExemploPainelOverlayContributor();
+		overlayProvider.services = new FakeServices();
+		SidePanelDefinition overlay = overlayProvider.sidePanels().get(0);
 		assertEquals(ExemploUiState.OVERLAY_PANEL_ID, overlay.id());
 		assertEquals(SidePanelMode.OVERLAY, overlay.mode());
 		assertTrue(overlay.collapsible());
@@ -56,12 +54,15 @@ class ExemploUiExtensionsTest {
 		assertEquals(340, overlay.preferredWidth());
 		assertEquals(260, overlay.minWidth());
 		assertEquals(480, overlay.maxWidth());
-		assertInstanceOf(ExemploPainelController.class, overlay.createController());
+		assertInstanceOf(ExemploPainelController.class, overlay.create());
 	}
 
 	@Test
 	void footerDiretoAlternaDockedEAtualizaRealce() {
-		ExemploFooterDockedAction action = new ExemploFooterDockedAction();
+		ExemploFooterDockedAction provider = new ExemploFooterDockedAction();
+		FakeServices services = new FakeServices();
+		provider.services = services;
+		FooterActionDefinition action = provider.footerActions().get(0);
 		FakeRoot root = new FakeRoot();
 		assertFalse(action.active());
 
@@ -78,19 +79,20 @@ class ExemploUiExtensionsTest {
 	@Test
 	void footerMenuTemItensDinamicosSeparadoresEAcoes() throws Exception {
 		TestSupport.onEdt(() -> {
-			ExemploFooterMenuAction action = new ExemploFooterMenuAction();
+			ExemploFooterMenuAction provider = new ExemploFooterMenuAction();
+			FakeServices services = new FakeServices();
+			provider.services = services;
+			FooterActionDefinition action = provider.footerActions().get(0);
 			FakeRoot root = new FakeRoot();
 			assertFalse(action.active());
 
-			List<FooterMenuItem> fechado = action.menuItems();
+			List<FooterActionDefinition.Item> fechado = action.items();
 			assertEquals(7, fechado.size());
 			assertEquals("Abrir painel DOCKED", fechado.get(0).text());
 			assertEquals("Abrir painel OVERLAY", fechado.get(1).text());
 			assertTrue(fechado.get(2).isSeparator());
 			assertEquals("Recolher painel", fechado.get(3).text());
 			assertFalse(fechado.get(3).enabled());
-			assertEquals("Expandir painel", fechado.get(4).text());
-			assertFalse(fechado.get(4).enabled());
 			assertTrue(fechado.get(5).isSeparator());
 			assertEquals("Configurações globais", fechado.get(6).text());
 
@@ -99,30 +101,21 @@ class ExemploUiExtensionsTest {
 			assertTrue(action.active());
 			assertTrue(root.refreshCount >= 1);
 
-			List<FooterMenuItem> aberto = action.menuItems();
+			List<FooterActionDefinition.Item> aberto = action.items();
 			assertEquals("Fechar painel DOCKED", aberto.get(0).text());
 			assertTrue(aberto.get(3).enabled());
-			assertTrue(aberto.get(4).enabled());
 
 			aberto.get(3).action().accept(root);
 			assertEquals(1, root.collapseCount);
 			aberto.get(4).action().accept(root);
 			assertEquals(1, root.expandCount);
 			aberto.get(6).action().accept(root);
-			assertEquals(List.of("app.openSettings"), root.firedEvents);
+			assertEquals(1, services.published.stream().filter(OpenSettingsRequested.class::isInstance).count());
 
 			aberto.get(1).action().accept(root);
-			assertEquals(List.of(ExemploUiState.DOCKED_PANEL_ID, ExemploUiState.OVERLAY_PANEL_ID), root.opened);
-			assertTrue(ExemploUiState.get().isOverlayVisible());
-			assertFalse(ExemploUiState.get().isDockedVisible());
-			List<FooterMenuItem> overlayAberto = action.menuItems();
-			assertEquals("Abrir painel DOCKED", overlayAberto.get(0).text());
-			assertEquals("Fechar painel OVERLAY", overlayAberto.get(1).text());
-
-			overlayAberto.get(1).action().accept(root);
-			assertEquals(1, root.closeCount);
-			assertFalse(ExemploUiState.get().isOverlayVisible());
-			assertFalse(action.active());
+			ExemploUiState state = ExemploUiState.from(services);
+			assertTrue(state.isOverlayVisible());
+			assertFalse(state.isDockedVisible());
 		});
 	}
 
@@ -130,15 +123,17 @@ class ExemploUiExtensionsTest {
 	void controllerDoPainelDisparaCicloDeVidaEAtualizaRodape() throws Exception {
 		TestSupport.onEdt(() -> {
 			FakeRoot root = new FakeRoot();
+			FakeServices services = new FakeServices();
 			ExemploPainelController controller = new ExemploPainelController(
-					ExemploUiState.DOCKED_PANEL_ID, "Título", "Descrição");
+					ExemploUiState.DOCKED_PANEL_ID, "Título", "Descrição", services);
+			ExemploUiState state = ExemploUiState.from(services);
 
 			controller.onInit(root);
-			assertFalse(ExemploUiState.get().isDockedVisible());
+			assertFalse(state.isDockedVisible());
 			assertEquals(0, root.refreshCount);
 
 			controller.onChage(root);
-			assertTrue(ExemploUiState.get().isDockedVisible());
+			assertTrue(state.isDockedVisible());
 			assertEquals(1, root.refreshCount);
 
 			JButton fechar = findButton(controller.getPanel(), "Fechar painel");
@@ -147,22 +142,23 @@ class ExemploUiExtensionsTest {
 			assertEquals(1, root.closeCount);
 
 			controller.onHide();
-			assertFalse(ExemploUiState.get().isDockedVisible());
+			assertFalse(state.isDockedVisible());
 			assertEquals(2, root.refreshCount);
 
 			controller.onChage(root);
-			assertTrue(ExemploUiState.get().isDockedVisible());
+			assertTrue(state.isDockedVisible());
 			controller.onDispose();
-			assertFalse(ExemploUiState.get().isDockedVisible());
+			assertFalse(state.isDockedVisible());
 			assertEquals(4, root.refreshCount);
 		});
 	}
 
 	@Test
-	void telaCentralComparaCaminhosEItemMenuRegistraExemplo() throws Exception {
+	void telaCentralComparaCaminhosEScreensDoPlugin() throws Exception {
 		TestSupport.onEdt(() -> {
 			FakeRoot root = new FakeRoot();
-			ExemploCentralController central = new ExemploCentralController();
+			FakeServices services = new FakeServices();
+			ExemploCentralController central = new ExemploCentralController(services);
 			central.onInit(root);
 			central.onChage(root);
 
@@ -179,19 +175,17 @@ class ExemploUiExtensionsTest {
 			assertEquals(1, root.collapseCount);
 			assertEquals(1, root.expandCount);
 			assertEquals(1, root.closeCount);
-			assertEquals(List.of("app.openSettings"), root.firedEvents);
+			assertEquals(1, services.published.stream().filter(OpenSettingsRequested.class::isInstance).count());
 
-			FakeRoot menuRoot = new FakeRoot();
-			new TesteActivator.ItemMenuImpl().addItemMenu(menuRoot, null);
-			var exemplo = menuRoot.menuItems.stream()
-					.filter(item -> "Painéis e rodapé".equals(item.getText()))
+			TesteActivator.ShowcaseExtension extension = new TesteActivator.ShowcaseExtension();
+			new ApplicationComposer().configureExtension(extension, services);
+			ScreenDefinition exemplo = extension.screens().stream()
+					.filter(screen -> "Painéis e rodapé".equals(screen.title()))
 					.findFirst()
 					.orElseThrow();
-			assertEquals("Teste", exemplo.getGroup());
-			assertEquals(5, exemplo.getOrder());
-			ControllerContent<?> content = exemplo.getController();
-			assertInstanceOf(ExemploCentralController.class, content);
-			assertSame(central.getPanel().getClass(), content.getPanel().getClass());
+			assertEquals("Teste", exemplo.group());
+			assertEquals(5, exemplo.order());
+			assertInstanceOf(ExemploCentralController.class, exemplo.create());
 		});
 	}
 

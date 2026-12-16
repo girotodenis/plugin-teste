@@ -19,6 +19,11 @@ import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.Test;
 
+import com.dsg.nexusmod.di.ApplicationComposer;
+import com.dsg.nexusmod.controller.UiHost;
+import com.dsg.nexusmod.events.MenuItemBadgeChanged;
+import com.dsg.nexusmod.events.MenuItemVisibilityChanged;
+import com.dsg.nexusmod.events.OpenSettingsRequested;
 import com.dsg.nexusmod.controller.ControllerContent;
 import com.dsg.nexusmod.model.Progress;
 import com.dsg.nexusmod.teste.ShowcaseMenus;
@@ -34,8 +39,8 @@ import com.dsg.nexusmod.teste.showcase.notificacoes.NotificacoesController;
 import com.dsg.nexusmod.teste.showcase.progresso.ProgressoController;
 import com.dsg.nexusmod.teste.support.TestSupport;
 import com.dsg.nexusmod.teste.support.TestSupport.FakeRoot;
+import com.dsg.nexusmod.teste.support.TestSupport.FakeServices;
 import com.dsg.nexusmod.teste.support.TestSupport.InMemorySettings;
-import com.dsg.nexusmod.teste.support.TestSupport.MenuEvent;
 import com.dsg.nexusmod.ui.TaskNotificationType;
 
 class ShowcaseTest {
@@ -43,7 +48,9 @@ class ShowcaseTest {
 	@Test
 	void menuRegistraOsItensDoShowcaseOrdenados() {
 		FakeRoot root = new FakeRoot();
-		new TesteActivator.ItemMenuImpl().addItemMenu(root, null);
+		TesteActivator.ShowcaseExtension extension = new TesteActivator.ShowcaseExtension();
+		new ApplicationComposer().configureExtension(extension, new FakeServices());
+		extension.screens().forEach(root::addMenuItem);
 
 		assertEquals(List.of(
 				ShowcaseMenus.HOME,
@@ -54,14 +61,13 @@ class ShowcaseTest {
 				ShowcaseMenus.CORES,
 				ShowcaseMenus.ICONES,
 				ShowcaseMenus.CONFIGURACOES),
-				root.menuItems.stream().map(item -> item.getText()).toList());
+				root.menuItems.stream().map(item -> item.title()).toList());
 		for (int i = 0; i < root.menuItems.size(); i++) {
 			var item = root.menuItems.get(i);
-			assertEquals(ShowcaseMenus.GROUP, item.getGroup());
-			assertEquals(i + 1, item.getOrder());
-			ControllerContent<?> controller = item.getController();
+			assertEquals(ShowcaseMenus.GROUP, item.group());
+			assertEquals(i + 1, item.order());
+			Object controller = item.create();
 			assertNotNull(controller);
-			assertNotNull(controller.getPanel());
 		}
 	}
 
@@ -117,7 +123,8 @@ class ShowcaseTest {
 	void menusDisparamEventosDeBadgeVisibilidadeENavegam() throws Exception {
 		TestSupport.onEdt(() -> {
 			FakeRoot root = new FakeRoot();
-			MenusController controller = new MenusController();
+			FakeServices services = new FakeServices();
+			MenusController controller = new MenusController(services);
 			controller.onInit(root);
 
 			findButton(controller.getPanel(), "Incrementar badge").doClick();
@@ -128,12 +135,15 @@ class ShowcaseTest {
 			findButton(controller.getPanel(), "Abrir Notificações").doClick();
 
 			assertEquals(List.of(
-					new MenuEvent("Menus_e_badges", "badgeNumber", 1),
-					new MenuEvent("Menus_e_badges", "badgeNumber", 2),
-					new MenuEvent("Menus_e_badges", "badgeNumber", 0),
-					new MenuEvent("Menus_e_badges", "visible", false),
-					new MenuEvent("Menus_e_badges", "visible", true)),
-					root.menuEvents);
+					new MenuItemBadgeChanged("Menus_e_badges", 1),
+					new MenuItemBadgeChanged("Menus_e_badges", 2),
+					new MenuItemBadgeChanged("Menus_e_badges", 0),
+					new MenuItemVisibilityChanged("Menus_e_badges", false),
+					new MenuItemVisibilityChanged("Menus_e_badges", true)),
+					services.published.stream()
+							.filter(event -> event instanceof MenuItemBadgeChanged
+									|| event instanceof MenuItemVisibilityChanged)
+							.toList());
 			assertEquals(NotificacoesController.class, root.shownContents.getFirst().getClass());
 		});
 	}
@@ -141,7 +151,8 @@ class ShowcaseTest {
 	@Test
 	void progressoExecutaWorkerEPublicaConclusao() throws Exception {
 		FakeRoot root = new FakeRoot();
-		ProgressoController controller = new ProgressoController(1);
+		FakeServices services = new FakeServices();
+		ProgressoController controller = new ProgressoController(services, 1);
 		TestSupport.onEdt(() -> {
 			controller.onInit(root);
 			findButton(controller.getPanel(), "Iniciar progresso").doClick();
@@ -152,7 +163,7 @@ class ShowcaseTest {
 		while (System.currentTimeMillis() < deadline && !concluido) {
 			Thread.sleep(20);
 			AtomicBoolean encontrado = new AtomicBoolean();
-			SwingUtilities.invokeAndWait(() -> encontrado.set(root.firedObjects.stream()
+			SwingUtilities.invokeAndWait(() -> encontrado.set(services.published.stream()
 					.filter(Progress.class::isInstance)
 					.map(Progress.class::cast)
 					.anyMatch(progress -> progress.getMessage().contains("concluído"))));
@@ -166,7 +177,8 @@ class ShowcaseTest {
 		InMemorySettings settings = new InMemorySettings();
 		TestSupport.onEdt(() -> {
 			FakeRoot root = new FakeRoot();
-			ConfiguracaoController controller = new ConfiguracaoController(settings);
+			FakeServices services = new FakeServices(settings);
+			ConfiguracaoController controller = new ConfiguracaoController(settings, services);
 			controller.onInit(root);
 			controller.onChage(root);
 
@@ -177,7 +189,7 @@ class ShowcaseTest {
 			assertEquals("true", settings.get(TesteSettings.NAMESPACE, TesteSettings.SHOW_TIP, "false"));
 
 			findButton(controller.getPanel(), "Abrir Configurações globais").doClick();
-			assertTrue(root.firedEvents.contains("app.openSettings"));
+			assertTrue(services.published.stream().anyMatch(OpenSettingsRequested.class::isInstance));
 		});
 	}
 

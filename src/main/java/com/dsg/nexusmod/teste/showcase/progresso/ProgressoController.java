@@ -7,26 +7,35 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
+import com.dsg.nexusmod.osgi.PluginServices;
 import com.dsg.nexusmod.teste.showcase.ShowcaseControllerSupport;
 import com.dsg.nexusmod.teste.showcase.ShowcaseUi;
-import com.dsg.nexusmod.ui.OnHide;
+import com.dsg.nexusmod.ui.lifecycle.OnHide;
 
 /**
  * Exemplo de trabalho em segundo plano com {@code SwingWorker}: publica
  * progresso para o rodapé, pode ser cancelado e é interrompido ao sair da tela.
  */
-public class ProgressoController extends ShowcaseControllerSupport<JPanel> implements OnHide {
+public class ProgressoController extends ShowcaseControllerSupport<JPanel> {
 
 	private final JLabel statusLabel = new JLabel("Pronto para iniciar.");
 	private final int delayMs;
 	private TarefaProgresso task;
 
 	public ProgressoController() {
-		this(200);
+		this((PluginServices) null, 200);
+	}
+
+	public ProgressoController(PluginServices services) {
+		this(services, 200);
 	}
 
 	public ProgressoController(int delayMs) {
-		super(new JPanel());
+		this(null, delayMs);
+	}
+
+	public ProgressoController(PluginServices services, int delayMs) {
+		super(new JPanel(), services);
 		this.delayMs = delayMs;
 		configurePage("Progresso em segundo plano",
 				"O botão inicia um SwingWorker que publica o valor de 0 a 100 via Progress. "
@@ -41,7 +50,7 @@ public class ProgressoController extends ShowcaseControllerSupport<JPanel> imple
 
 		ShowcaseUi.addRow(content, ShowcaseUi.sectionTitle("Status"), 10);
 		ShowcaseUi.addRow(content, statusLabel);
-		ShowcaseUi.addRow(content, ShowcaseUi.code("new TarefaProgresso(root, status -> ...).execute()"));
+		ShowcaseUi.addRow(content, ShowcaseUi.code("new TarefaProgresso(events, status -> ...).execute()"));
 		ShowcaseUi.addRow(content, ShowcaseUi.html("Ao navegar para outra tela, OnHide cancela a tarefa em andamento "
 				+ "para não deixar trabalho órfão.", 620));
 		ShowcaseUi.finishVertical(content);
@@ -55,7 +64,7 @@ public class ProgressoController extends ShowcaseControllerSupport<JPanel> imple
 			return;
 		}
 		statusLabel.setText("Iniciando...");
-		task = new TarefaProgresso(root,
+		task = new TarefaProgresso(events,
 				mensagem -> SwingUtilities.invokeLater(() -> statusLabel.setText(mensagem)), delayMs);
 		task.execute();
 	}
@@ -69,7 +78,7 @@ public class ProgressoController extends ShowcaseControllerSupport<JPanel> imple
 		}
 	}
 
-	@Override
+	@OnHide
 	public void onHide() {
 		if (task != null && !task.isDone()) {
 			task.cancel(true);

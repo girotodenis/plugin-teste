@@ -23,6 +23,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
 import com.dsg.nexusmod.controller.ControllerContent;
+import com.dsg.nexusmod.di.ApplicationComposer;
 import com.dsg.nexusmod.teste.TesteActivator;
 import com.dsg.nexusmod.teste.paineis.ExemploCentralController;
 import com.dsg.nexusmod.teste.paineis.ExemploFooterDockedAction;
@@ -36,6 +37,7 @@ import com.dsg.nexusmod.teste.showcase.icones.IconesController;
 import com.dsg.nexusmod.teste.showcase.menus.MenusController;
 import com.dsg.nexusmod.teste.showcase.notificacoes.NotificacoesController;
 import com.dsg.nexusmod.teste.showcase.progresso.ProgressoController;
+import com.dsg.nexusmod.teste.support.TestSupport.FakeServices;
 import com.dsg.nexusmod.teste.support.TestSupport.InMemorySettings;
 import com.dsg.ui.AppController;
 import com.dsg.ui.JPanelApp;
@@ -85,17 +87,28 @@ public final class ShowcaseScreenshots {
 
 	private static void gerarTela(Path file, Supplier<ControllerContent<? extends JPanel>> tela, boolean abrirPainel)
 			throws IOException {
-		ExemploUiState.reset();
 		JPanelApp app = new JPanelApp(FlatDarculaLaf.class);
 		AppController controller = new AppController(app, null);
 		InMemorySettings settings = new InMemorySettings();
+		FakeServices services = new FakeServices(settings);
 		controller.setAppServices(null, settings);
-		new TesteActivator.ItemMenuImpl().addItemMenu(controller, null);
+		TesteActivator.ShowcaseExtension showcase = new TesteActivator.ShowcaseExtension();
+		new ApplicationComposer().configureExtension(showcase, services);
+		showcase.screens().forEach(screen -> controller.addMenuItem(screen, "teste-plugin"));
 		app.loadMenu();
-		controller.addSidePanel(new ExemploPainelDockedContributor(), "teste-plugin");
-		controller.addSidePanel(new ExemploPainelOverlayContributor(), "teste-plugin");
-		controller.addFooterAction(new ExemploFooterDockedAction(), "teste-plugin");
-		controller.addFooterAction(new ExemploFooterMenuAction(), "teste-plugin");
+		ApplicationComposer composer = new ApplicationComposer();
+		ExemploPainelDockedContributor panelDocked = new ExemploPainelDockedContributor();
+		composer.configureExtension(panelDocked, services);
+		ExemploPainelOverlayContributor panelOverlay = new ExemploPainelOverlayContributor();
+		composer.configureExtension(panelOverlay, services);
+		ExemploFooterDockedAction footerDocked = new ExemploFooterDockedAction();
+		composer.configureExtension(footerDocked, services);
+		ExemploFooterMenuAction footerMenu = new ExemploFooterMenuAction();
+		composer.configureExtension(footerMenu, services);
+		panelDocked.sidePanels().forEach(def -> controller.addSidePanel(def, "teste-plugin"));
+		panelOverlay.sidePanels().forEach(def -> controller.addSidePanel(def, "teste-plugin"));
+		footerDocked.footerActions().forEach(def -> controller.addFooterAction(def, "teste-plugin"));
+		footerMenu.footerActions().forEach(def -> controller.addFooterAction(def, "teste-plugin"));
 		app.setSize(WIDTH, HEIGHT);
 
 		ControllerContent<? extends JPanel> content = file.getFileName().toString().startsWith("tema-configuracoes")

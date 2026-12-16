@@ -11,32 +11,43 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import com.dsg.nexusmod.controller.ControllerContent;
-import com.dsg.nexusmod.controller.ControllerRoot;
-import com.dsg.nexusmod.ui.OnChange;
-import com.dsg.nexusmod.ui.OnDispose;
-import com.dsg.nexusmod.ui.OnHide;
-import com.dsg.nexusmod.ui.OnInit;
+import com.dsg.nexusmod.controller.SidePanelHost;
+import com.dsg.nexusmod.osgi.PluginServices;
+import com.dsg.nexusmod.ui.lifecycle.OnChange;
+import com.dsg.nexusmod.ui.lifecycle.OnDispose;
+import com.dsg.nexusmod.ui.lifecycle.OnHide;
+import com.dsg.nexusmod.ui.lifecycle.OnInit;
 
 /**
  * Conteúdo de exemplo para os painéis laterais DOCKED e OVERLAY. Demonstra o
  * ciclo de vida {@link OnInit}/{@link OnChange}/{@link OnHide}/{@link OnDispose}
  * e a atualização do realce das ações de rodapé via
- * {@link ControllerRoot#refreshFooterActions()}.
+ * {@link SidePanelHost#refreshFooterActions()}.
  */
-public class ExemploPainelController implements ControllerContent<JPanel>, OnInit, OnChange, OnHide, OnDispose {
+public class ExemploPainelController implements ControllerContent<JPanel> {
 
 	private final String panelId;
 	private final JPanel panel = new JPanel(new BorderLayout(10, 10));
 	private final JLabel statusLabel = new JLabel();
 	private final JLabel lifecycleLabel = new JLabel();
-	private ControllerRoot root;
+	private SidePanelHost root;
+	private final ExemploUiState state;
 	private int initCount;
 	private int changeCount;
 	private int hideCount;
 	private int disposeCount;
 
 	public ExemploPainelController(String panelId, String titulo, String descricao) {
+		this(panelId, titulo, descricao, (PluginServices) null);
+	}
+
+	public ExemploPainelController(String panelId, String titulo, String descricao, PluginServices services) {
+		this(panelId, titulo, descricao, ExemploUiState.from(services));
+	}
+
+	private ExemploPainelController(String panelId, String titulo, String descricao, ExemploUiState state) {
 		this.panelId = panelId;
+		this.state = state;
 		panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
 		JLabel tituloLabel = new JLabel(titulo);
@@ -50,21 +61,21 @@ public class ExemploPainelController implements ControllerContent<JPanel>, OnIni
 		JPanel botoes = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
 		JButton fechar = new JButton("Fechar painel");
 		fechar.addActionListener(e -> {
-			ControllerRoot current = root;
+			SidePanelHost current = root;
 			if (current != null) {
 				current.closeSidePanel();
 			}
 		});
 		JButton recolher = new JButton("Recolher");
 		recolher.addActionListener(e -> {
-			ControllerRoot current = root;
+			SidePanelHost current = root;
 			if (current != null) {
 				current.collapseSidePanel();
 			}
 		});
 		JButton expandir = new JButton("Expandir");
 		expandir.addActionListener(e -> {
-			ControllerRoot current = root;
+			SidePanelHost current = root;
 			if (current != null) {
 				current.expandSidePanel();
 			}
@@ -86,48 +97,48 @@ public class ExemploPainelController implements ControllerContent<JPanel>, OnIni
 		return panel;
 	}
 
-	@Override
-	public void onInit(ControllerRoot contextApp) {
+	@OnInit
+	public void onInit(SidePanelHost contextApp) {
 		this.root = contextApp;
 		initCount++;
 		atualizarLabels();
 	}
 
-	@Override
-	public void onChage(ControllerRoot contextApp) {
+	@OnChange
+	public void onChage(SidePanelHost contextApp) {
 		this.root = contextApp;
 		changeCount++;
-		ExemploUiState.get().setPanelVisible(panelId, true);
+		state.setPanelVisible(panelId, true);
 		atualizarLabels();
 		refreshFooter();
 	}
 
-	@Override
+	@OnHide
 	public void onHide() {
 		hideCount++;
-		ExemploUiState.get().setPanelVisible(panelId, false);
+		state.setPanelVisible(panelId, false);
 		atualizarLabels();
 		refreshFooter();
 	}
 
-	@Override
+	@OnDispose
 	public void onDispose() {
 		disposeCount++;
-		ExemploUiState.get().setPanelVisible(panelId, false);
+		state.setPanelVisible(panelId, false);
 		atualizarLabels();
 		refreshFooter();
 		this.root = null;
 	}
 
 	private void refreshFooter() {
-		ControllerRoot current = root;
+		SidePanelHost current = root;
 		if (current != null) {
 			current.refreshFooterActions();
 		}
 	}
 
 	private void atualizarLabels() {
-		boolean visivel = ExemploUiState.get().isAnyVisible() && isPanelVisible();
+		boolean visivel = state.isAnyVisible() && isPanelVisible();
 		statusLabel.setText(visivel ? "Painel visível (expansível/recolhível pelo cabeçalho)"
 				: "Painel oculto ou recolhido");
 		lifecycleLabel.setText("init=" + initCount + " change=" + changeCount
@@ -136,7 +147,7 @@ public class ExemploPainelController implements ControllerContent<JPanel>, OnIni
 
 	private boolean isPanelVisible() {
 		return ExemploUiState.DOCKED_PANEL_ID.equals(panelId)
-				? ExemploUiState.get().isDockedVisible()
-				: ExemploUiState.get().isOverlayVisible();
+				? state.isDockedVisible()
+				: state.isOverlayVisible();
 	}
 }

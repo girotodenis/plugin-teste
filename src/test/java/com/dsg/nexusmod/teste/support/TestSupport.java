@@ -4,19 +4,30 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
-import javax.swing.JFrame;
-import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
-import com.dsg.nexusmod.controller.AbstractEventListener;
-import com.dsg.nexusmod.controller.ControllerContent;
-import com.dsg.nexusmod.controller.ControllerRoot;
-import com.dsg.nexusmod.controller.MenuItem;
+import com.dsg.nexusmod.controller.UiHost;
+import com.dsg.nexusmod.events.EventBus;
+import com.dsg.nexusmod.events.Subscription;
+import com.dsg.nexusmod.osgi.AppSettingsRepository;
+import com.dsg.nexusmod.osgi.HostEnvironment;
+import com.dsg.nexusmod.osgi.PluginInstallService;
+import com.dsg.nexusmod.osgi.PluginScope;
+import com.dsg.nexusmod.osgi.PluginServices;
+import com.dsg.nexusmod.osgi.PluginSettingsRepository;
+import com.dsg.nexusmod.osgi.SimplePluginScope;
+import com.dsg.nexusmod.osgi.UnitOfWork;
+import com.dsg.nexusmod.ui.ScreenDefinition;
 import com.dsg.nexusmod.ui.SettingsContributor;
 import com.dsg.nexusmod.ui.SettingsService;
 import com.dsg.nexusmod.ui.TaskNotificationType;
+import com.dsg.nexusmod.updates.DisabledPluginUpdateService;
+import com.dsg.nexusmod.updates.PluginUpdateService;
+import com.dsg.ui.HostEventBus;
 
 public final class TestSupport {
 
@@ -47,76 +58,30 @@ public final class TestSupport {
 	public record Notification(String message, TaskNotificationType type) {
 	}
 
-	public record MenuEvent(String menu, String event, Object value) {
-	}
-
-	public static final class FakeRoot implements ControllerRoot {
+	public static final class FakeRoot implements UiHost {
 		public final List<String> opened = new ArrayList<>();
 		public final List<String> toggled = new ArrayList<>();
-		public final List<String> firedEvents = new ArrayList<>();
-		public final List<Object> firedObjects = new ArrayList<>();
-		public final List<MenuItem> menuItems = new ArrayList<>();
-		public final List<ControllerContent<? extends JPanel>> shownContents = new ArrayList<>();
+		public final List<ScreenDefinition> menuItems = new ArrayList<>();
+		public final List<Object> shownContents = new ArrayList<>();
 		public final List<Notification> notifications = new ArrayList<>();
-		public final List<MenuEvent> menuEvents = new ArrayList<>();
 		public int refreshCount;
 		public int closeCount;
 		public int collapseCount;
 		public int expandCount;
 
 		@Override
-		public <T> void fireEvent(T event) {
-			firedObjects.add(event);
+		public void addMenuItem(ScreenDefinition screen) {
+			menuItems.add(screen);
 		}
 
 		@Override
-		public <T> void fireEvent(String event, T date) {
-			firedEvents.add(event);
-		}
-
-		@Override
-		public <T> void menuEvent(String menu, String event, T date) {
-			menuEvents.add(new MenuEvent(menu, event, date));
-		}
-
-		@Override
-		public <T> void registerEvent(Class<T> eventClass, AbstractEventListener<T> eventListener) {
-		}
-
-		@Override
-		public <T> void registerEvent(String event, AbstractEventListener<T> eventListener) {
-		}
-
-		@Override
-		public void addMenuItem(MenuItem menuItem) {
-			menuItems.add(menuItem);
-		}
-
-		@Override
-		public void showContent(ControllerContent<? extends JPanel> controller) {
-			shownContents.add(controller);
+		public void showContent(Object screen) {
+			shownContents.add(screen);
 		}
 
 		@Override
 		public void addNotification(String message, TaskNotificationType type) {
 			notifications.add(new Notification(message, type));
-		}
-
-		@Override
-		public void removeMenu(String string) {
-		}
-
-		@Override
-		public void removeMenuByPlugin(String pluginId) {
-		}
-
-		@Override
-		public JFrame getFrame() {
-			return null;
-		}
-
-		@Override
-		public void updateAll(Class lookAndFeel) {
 		}
 
 		@Override
@@ -147,6 +112,126 @@ public final class TestSupport {
 		@Override
 		public void expandSidePanel() {
 			expandCount++;
+		}
+	}
+
+	public static final class FakeServices implements PluginServices {
+		private final SimplePluginScope scope = new SimplePluginScope("teste-plugin");
+		private final HostEventBus delegateBus = new HostEventBus();
+		public final List<Object> published = new ArrayList<>();
+		private final EventBus recordingBus = new EventBus() {
+			@Override
+			public <T> Subscription subscribe(Class<T> eventType, Consumer<T> listener) {
+				return delegateBus.subscribe(eventType, listener);
+			}
+
+			@Override
+			public <T> void publish(T event) {
+				published.add(event);
+				delegateBus.publish(event);
+			}
+		};
+		private final SettingsService settings;
+		private final Map<String, Map<String, String>> pluginSettings = new LinkedHashMap<>();
+		private final Map<String, String> appSettings = new LinkedHashMap<>();
+
+		public FakeServices() {
+			this(new InMemorySettings());
+		}
+
+		public FakeServices(SettingsService settings) {
+			this.settings = settings;
+		}
+
+		public List<Object> publishedOf(Class<?> type) {
+			return published.stream().filter(type::isInstance).toList();
+		}
+
+		@Override
+		public PluginSettingsRepository pluginSettings() {
+			return new PluginSettingsRepository() {
+				@Override
+				public String get(String pluginId, String key, String defaultValue) {
+					return pluginSettings.getOrDefault(pluginId, Map.of()).getOrDefault(key, defaultValue);
+				}
+
+				@Override
+				public void set(String pluginId, String key, String value) {
+					pluginSettings.computeIfAbsent(pluginId, id -> new LinkedHashMap<>()).put(key, value);
+				}
+
+				@Override
+				public Map<String, String> getAll(String pluginId) {
+					return new LinkedHashMap<>(pluginSettings.getOrDefault(pluginId, Map.of()));
+				}
+			};
+		}
+
+		@Override
+		public AppSettingsRepository appSettings() {
+			return new AppSettingsRepository() {
+				@Override
+				public String get(String key, String defaultValue) {
+					return appSettings.getOrDefault(key, defaultValue);
+				}
+
+				@Override
+				public Optional<String> find(String key) {
+					return Optional.ofNullable(appSettings.get(key));
+				}
+
+				@Override
+				public void set(String key, String value) {
+					appSettings.put(key, value);
+				}
+			};
+		}
+
+		@Override
+		public UnitOfWork unitOfWork() {
+			return new UnitOfWork() {
+				@Override
+				public void begin() {
+				}
+
+				@Override
+				public void commit() {
+				}
+
+				@Override
+				public void rollback() {
+				}
+			};
+		}
+
+		@Override
+		public SettingsService settings() {
+			return settings;
+		}
+
+		@Override
+		public PluginInstallService install() {
+			return null;
+		}
+
+		@Override
+		public HostEnvironment environment() {
+			return null;
+		}
+
+		@Override
+		public EventBus events() {
+			return recordingBus;
+		}
+
+		@Override
+		public PluginUpdateService updates() {
+			return new DisabledPluginUpdateService();
+		}
+
+		@Override
+		public PluginScope scope() {
+			return scope;
 		}
 	}
 

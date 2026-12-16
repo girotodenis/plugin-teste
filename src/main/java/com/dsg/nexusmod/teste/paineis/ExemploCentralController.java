@@ -10,25 +10,34 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
+import com.dsg.nexusmod.events.OpenSettingsRequested;
 import com.dsg.nexusmod.controller.ControllerContent;
-import com.dsg.nexusmod.controller.ControllerRoot;
-import com.dsg.nexusmod.ui.OnChange;
-import com.dsg.nexusmod.ui.OnDispose;
-import com.dsg.nexusmod.ui.OnHide;
-import com.dsg.nexusmod.ui.OnInit;
+import com.dsg.nexusmod.controller.SidePanelHost;
+import com.dsg.nexusmod.events.EventBus;
+import com.dsg.nexusmod.osgi.PluginServices;
+import com.dsg.nexusmod.ui.lifecycle.OnChange;
+import com.dsg.nexusmod.ui.lifecycle.OnDispose;
+import com.dsg.nexusmod.ui.lifecycle.OnHide;
+import com.dsg.nexusmod.ui.lifecycle.OnInit;
 
 /**
  * Tela central de comparação entre o caminho tradicional
  * ({@code ItemMenu} + {@code ControllerContent}) e os painéis laterais do
  * exemplo.
  */
-public class ExemploCentralController implements ControllerContent<JPanel>, OnInit, OnChange, OnHide, OnDispose {
+public class ExemploCentralController implements ControllerContent<JPanel> {
 
 	private final JPanel panel = new JPanel(new BorderLayout(10, 10));
 	private final JLabel statusLabel = new JLabel();
-	private ControllerRoot root;
+	private SidePanelHost root;
+	private final EventBus events;
 
 	public ExemploCentralController() {
+		this((PluginServices) null);
+	}
+
+	public ExemploCentralController(PluginServices services) {
+		this.events = services == null ? null : services.events();
 		panel.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
 		JLabel tituloLabel = new JLabel("Exemplo de UI de plugins — tela central");
@@ -62,23 +71,23 @@ public class ExemploCentralController implements ControllerContent<JPanel>, OnIn
 		return panel;
 	}
 
-	@Override
-	public void onInit(ControllerRoot contextApp) {
+	@OnInit
+	public void onInit(SidePanelHost contextApp) {
 		this.root = contextApp;
 		atualizarStatus();
 	}
 
-	@Override
-	public void onChage(ControllerRoot contextApp) {
+	@OnChange
+	public void onChage(SidePanelHost contextApp) {
 		this.root = contextApp;
 		atualizarStatus();
 	}
 
-	@Override
+	@OnHide
 	public void onHide() {
 	}
 
-	@Override
+	@OnDispose
 	public void onDispose() {
 		this.root = null;
 	}
@@ -90,7 +99,7 @@ public class ExemploCentralController implements ControllerContent<JPanel>, OnIn
 	}
 
 	private void executar(String acao) {
-		ControllerRoot current = root;
+		SidePanelHost current = root;
 		if (current == null) {
 			return;
 		}
@@ -102,7 +111,7 @@ public class ExemploCentralController implements ControllerContent<JPanel>, OnIn
 			case "collapse" -> current.collapseSidePanel();
 			case "expand" -> current.expandSidePanel();
 			case "close" -> current.closeSidePanel();
-			case "settings" -> current.fireEvent("app.openSettings", Boolean.TRUE);
+			case "settings" -> { if (events != null) { events.publish(new OpenSettingsRequested()); } }
 			default -> {
 			}
 		}
@@ -110,7 +119,7 @@ public class ExemploCentralController implements ControllerContent<JPanel>, OnIn
 	}
 
 	private void atualizarStatus() {
-		ControllerRoot current = root;
+		SidePanelHost current = root;
 		if (current == null) {
 			statusLabel.setText("Painel lateral: indisponível");
 			return;

@@ -1,9 +1,6 @@
 package com.dsg.nexusmod.teste;
 
-import javax.swing.Icon;
-import javax.swing.JCheckBox;
-import javax.swing.JPanel;
-import javax.swing.UIManager;
+import java.util.List;
 
 import org.pf4j.Extension;
 import org.pf4j.Plugin;
@@ -11,11 +8,8 @@ import org.pf4j.PluginWrapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.dsg.nexusmod.controller.ControllerContent;
-import com.dsg.nexusmod.controller.ControllerRoot;
-import com.dsg.nexusmod.controller.MenuItem;
-import com.dsg.nexusmod.osgi.CoreResourses;
-import com.dsg.nexusmod.osgi.OsgiPlugin;
+import com.dsg.nexusmod.di.Inject;
+import com.dsg.nexusmod.osgi.PluginServices;
 import com.dsg.nexusmod.teste.paineis.ExemploCentralController;
 import com.dsg.nexusmod.teste.paineis.ExemploUiState;
 import com.dsg.nexusmod.teste.showcase.ShowcaseHomeController;
@@ -25,17 +19,18 @@ import com.dsg.nexusmod.teste.showcase.icones.IconesController;
 import com.dsg.nexusmod.teste.showcase.menus.MenusController;
 import com.dsg.nexusmod.teste.showcase.notificacoes.NotificacoesController;
 import com.dsg.nexusmod.teste.showcase.progresso.ProgressoController;
-import com.dsg.nexusmod.ui.ItemMenu;
+import com.dsg.nexusmod.ui.ScreenDefinition;
+import com.dsg.nexusmod.ui.ScreenProvider;
 import com.dsg.nexusmod.ui.SettingsContributor;
-import com.dsg.nexusmod.ui.SettingsService;
+import com.dsg.nexusmod.ui.SettingsField;
 import com.dsg.nexusmod.ui.ThemeContributor;
+import com.dsg.nexusmod.ui.lifecycle.OnDispose;
+import com.dsg.nexusmod.ui.lifecycle.OnInit;
 import com.formdev.flatlaf.themes.FlatMacLightLaf;
 
 public class TesteActivator extends Plugin {
 
 	private static final Logger log = LoggerFactory.getLogger(TesteActivator.class);
-
-	private static CoreResourses resourses;
 
 	public TesteActivator(PluginWrapper wrapper) {
 		super(wrapper);
@@ -43,74 +38,67 @@ public class TesteActivator extends Plugin {
 
 	@Override
 	public void start() {
-		ExemploUiState.reset();
-	}
-
-	@Override
-	public void stop() {
-		ExemploUiState.reset();
+		log.debug("Plugin Teste iniciado");
 	}
 
 	@Override
 	public void delete() {
 		log.trace("delete");
-		ExemploUiState.reset();
 	}
-
-	public static SettingsService settingsService() {
-		return resourses == null ? null : resourses.getSettingsService();
-	}
-
-    @Extension
-    public static class OsgiPluginImpl implements OsgiPlugin {
-		@Override
-		public void load(CoreResourses resourses) {
-			TesteActivator.resourses = resourses;
-		}
-    }
 
 	@Extension
-	public static class ItemMenuImpl implements ItemMenu {
+	public static class ShowcaseExtension implements ScreenProvider {
+
+		@Inject
+		private PluginServices services;
+
+		@OnInit
+		void onInit() {
+			ExemploUiState.from(services);
+			services.scope().session().put("teste-plugin.services", services);
+		}
+
+		@OnDispose
+		void onDispose() {
+			ExemploUiState.from(services).clear();
+		}
 
 		@Override
-		public void addItemMenu(ControllerRoot root, com.dsg.nexusmod.osgi.Plugin plugin) {
-			addShowcaseItem(root, ShowcaseMenus.HOME, 1, "FileChooser.homeFolderIcon", ShowcaseHomeController::new);
-			addShowcaseItem(root, ShowcaseMenus.NOTIFICACOES, 2, "OptionPane.informationIcon",
-					NotificacoesController::new);
-			addShowcaseItem(root, ShowcaseMenus.PROGRESSO, 3, "FileChooser.detailsViewIcon",
-					ProgressoController::new);
-			addShowcaseItem(root, ShowcaseMenus.MENUS, 4, "FileChooser.listViewIcon", MenusController::new);
-			addShowcaseItem(root, ShowcaseMenus.PAINEIS, 5, "FileChooser.newFolderIcon",
-					ExemploCentralController::new);
-			addShowcaseItem(root, ShowcaseMenus.CORES, 6, "FileChooser.detailsViewIcon", CoresController::new);
-			addShowcaseItem(root, ShowcaseMenus.ICONES, 7, "FileChooser.upFolderIcon", IconesController::new);
-			addShowcaseItem(root, ShowcaseMenus.CONFIGURACOES, 8, "FileChooser.detailsViewIcon",
-					ConfiguracaoController::new);
+		public List<ScreenDefinition> screens() {
+			return List.of(
+					screen(ShowcaseMenus.HOME, 1, "FileChooser.homeFolderIcon",
+							() -> new ShowcaseHomeController(services)),
+					screen(ShowcaseMenus.NOTIFICACOES, 2, "OptionPane.informationIcon",
+							() -> new NotificacoesController(services)),
+					screen(ShowcaseMenus.PROGRESSO, 3, "FileChooser.detailsViewIcon",
+							() -> new ProgressoController(services)),
+					screen(ShowcaseMenus.MENUS, 4, "FileChooser.listViewIcon",
+							() -> new MenusController(services)),
+					screen(ShowcaseMenus.PAINEIS, 5, "FileChooser.newFolderIcon",
+							() -> new ExemploCentralController(services)),
+					screen(ShowcaseMenus.CORES, 6, "FileChooser.detailsViewIcon",
+							() -> new CoresController(services)),
+					screen(ShowcaseMenus.ICONES, 7, "FileChooser.upFolderIcon",
+							IconesController::new),
+					screen(ShowcaseMenus.CONFIGURACOES, 8, "FileChooser.detailsViewIcon",
+							() -> new ConfiguracaoController(services != null ? services.settings() : null, services)));
 		}
 
-		private static void addShowcaseItem(ControllerRoot root, String text, int order, String iconKey,
-				java.util.function.Supplier<ControllerContent<?>> controller) {
-			root.addMenuItem(MenuItem.builder()
-					.text(text)
+		private static ScreenDefinition screen(String title, int order, String iconDescription,
+				java.util.function.Supplier<Object> factory) {
+			return ScreenDefinition.builder()
+					.id("teste-plugin.screen." + ShowcaseMenus.eventMenuId(title).toLowerCase())
+					.title(title)
 					.group(ShowcaseMenus.GROUP)
 					.order(order)
-					.icon(menuIcon(iconKey))
-					.controller(controller)
-					.build());
-		}
-
-		private static Icon menuIcon(String key) {
-			Icon icon = UIManager.getIcon(key);
-			if (icon != null) {
-				return icon;
-			}
-			return UIManager.getIcon("FileView.fileIcon");
+					.iconDescription(iconDescription)
+					.factory(factory)
+					.build();
 		}
 	}
 
-    @Extension
-    public static class ThemeContributorImpl implements ThemeContributor {
-
+	@Extension
+	public static class ThemeContributorImpl implements ThemeContributor {
 		@Override
 		public String id() {
 			return "mac-light-contribuido";
@@ -122,17 +110,17 @@ public class TesteActivator extends Plugin {
 		}
 
 		@Override
-		public Class<? extends javax.swing.LookAndFeel> lookAndFeel() {
-			return FlatMacLightLaf.class;
+		public String lookAndFeelClassName() {
+			return FlatMacLightLaf.class.getName();
 		}
-    }
+	}
 
-    @Extension
-    public static class SettingsContributorImpl implements SettingsContributor {
+	@Extension
+	public static class SettingsContributorImpl implements SettingsContributor {
 
 		@Override
 		public String id() {
-			return "teste-plugin";
+			return TesteSettings.NAMESPACE;
 		}
 
 		@Override
@@ -141,16 +129,8 @@ public class TesteActivator extends Plugin {
 		}
 
 		@Override
-		public JPanel createPanel() {
-			JPanel panel = new JPanel();
-			SettingsService settings = settingsService();
-			JCheckBox check = new JCheckBox("Exibir dica de boas-vindas");
-			check.setSelected(TesteSettings.isShowTip(settings));
-			check.setEnabled(settings != null);
-			check.addActionListener(e -> TesteSettings.setShowTip(settings, check.isSelected()));
-			panel.add(check);
-			return panel;
+		public List<SettingsField> fields() {
+			return List.of(SettingsField.bool(TesteSettings.SHOW_TIP, "Exibir dica de boas-vindas", false));
 		}
-    }
-
+	}
 }
