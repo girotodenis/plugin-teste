@@ -60,7 +60,8 @@ class ShowcaseTest {
 				ShowcaseMenus.PAINEIS,
 				ShowcaseMenus.CORES,
 				ShowcaseMenus.ICONES,
-				ShowcaseMenus.CONFIGURACOES),
+				ShowcaseMenus.CONFIGURACOES,
+				ShowcaseMenus.OAUTH),
 				root.menuItems.stream().map(item -> item.title()).toList());
 		for (int i = 0; i < root.menuItems.size(); i++) {
 			var item = root.menuItems.get(i);

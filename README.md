@@ -44,6 +44,7 @@ Os itens são registrados por `TesteActivator.ItemMenuImpl` no grupo **Teste**:
 | 6 | Paleta de cores | Tela central própria com amostras, cópia HEX/RGB e notificação | `Toolkit.getDefaultToolkit().getSystemClipboard()` | `showcase/cores/CoresController.java`, `PaletaCores.java` |
 | 7 | Ícones | Ícones do `UIManager` e catálogo do `icons-plugin`, com filtro | `UIManager.getIcon`, `FlatSVGIcon` | `showcase/icones/IconesController.java`, `PluginIconCatalog.java` |
 | 8 | Tema e configurações | `ThemeContributor`, `SettingsContributor` e chave persistida | `ThemeContributor`, `SettingsService` | `showcase/config/ConfiguracaoController.java` |
+| 9 | OAuth | Consome a sessão do `plugin-oauth` via RPC com `JsonObject`, sem depender do plugin provedor | `PluginRpcClient`, `PluginNotification`, `PluginCapabilityChanged` | `oauth/OAuthExemploController.java` |
 
 Os itens também estão disponíveis em **Contribuições do plugin** no
 `TesteActivator`:
@@ -194,6 +195,41 @@ claros) e converte para HEX/RGB. `CoresController` exibe as amostras em grade,
 copia o valor ao clicar e confirma com notificação de sucesso (ou aviso se a
 área de transferência não estiver disponível).
 
+### 9. OAuth via RPC (`JsonObject`)
+
+A tela **Teste → OAuth** (`com.dsg.nexusmod.teste.oauth`) consome a sessão do
+plugin `plugin-oauth` **apenas por RPC sobre o `EventBus`**, usando
+`PluginRpcClient`, `PluginRpcRequest/Response`, `PluginNotification` e
+`PluginCapabilityChanged` com payloads `JsonObject`. Não há dependência do JAR
+do `plugin-oauth` no `pom.xml` nem em `plugin.dependencies`, e nenhuma classe
+do provedor é importada:
+
+- `OAuthProtocol` replica localmente o contrato público (`oauth.session`,
+  provider `keycloak`, actions `state`, `accessToken`, `forceRefresh`, `login`,
+  `logout`, tópico `oauth.state.changed` e códigos de erro);
+- `TokenInfo.from(JsonObject)` e `StateInfo.from(JsonObject)` mapeiam os
+  payloads recebidos para DTOs próprios do plugin-teste;
+- `OAuthExemploController` detecta a disponibilidade com uma chamada `state`
+  de timeout curto ao abrir (complementada por `onCapabilityChanged`), exibe
+  estado, usuário, tipo/expiração do token e o token **mascarado**, e oferece
+  os botões **Entrar** (timeout amplo para o login no navegador), **Sair**,
+  **Obter token** e **Forçar refresh (simular 401)**. As chamadas são
+  assíncronas e os callbacks atualizam a UI via `SwingUtilities.invokeLater`;
+- erros (`success=false`) mostram `errorCode`/`errorMessage` em uma label
+  curta; nenhum token completo é exibido ou registrado em log.
+
+Como testar:
+
+- **Sem o `plugin-oauth` instalado**: abra **Teste → OAuth**. Após o timeout
+  curto da detecção inicial a tela mostra **“Plugin OAuth não instalado”**,
+  abre normalmente e mantém os botões desabilitados.
+- **Com o `plugin-oauth` instalado e configurado** (ver README do plugin
+  provedor): a mensagem muda para **“Plugin OAuth disponível (keycloak)”**, os
+  botões são habilitados e o estado atual é exibido. Use **Entrar** para
+  autenticar no navegador, **Obter token** para ver o token mascarado,
+  **Forçar refresh (simular 401)** para renovar e **Sair** para encerrar a
+  sessão. Notificações de `oauth.state.changed` atualizam a tela ao vivo.
+
 ## Requisitos
 
 - **Java 25+**
@@ -221,10 +257,11 @@ o filtering de `src/main/resources/plugin.properties`, substituindo
 `plugin.version=${project.version}` pela versão do POM dentro de
 `target/classes/plugin.properties` e do JAR gerado.
 
-Os testes cobrem o registro dos 8 itens de menu, navegação da home, envio de
+Os testes cobrem o registro dos 9 itens de menu, navegação da home, envio de
 notificações, ciclo de vida e cancelamento do progresso, eventos de menu,
 persistência da configuração, paleta de cores, abas de ícones, painéis
-`DOCKED`/`OVERLAY`, rodapé e limpeza ao remover o plugin.
+`DOCKED`/`OVERLAY`, rodapé, mapeamento e fluxo RPC da tela OAuth
+(com respondedor fake e sem provedor) e limpeza ao remover o plugin.
 
 ## Gerar as capturas de tela localmente
 
@@ -389,6 +426,11 @@ plugin-teste/
 │   │   ├── cores/                          # paleta de cores
 │   │   ├── icones/                         # UIManager + icons-plugin
 │   │   └── config/                         # tema e configurações
+│   ├── oauth/                              # consumo RPC do plugin-oauth (JsonObject)
+│   │   ├── OAuthExemploController.java     # tela, detecção e ações RPC
+│   │   ├── OAuthProtocol.java              # constantes locais do protocolo
+│   │   ├── StateInfo.java                  # DTO de estado
+│   │   └── TokenInfo.java                  # DTO de token
 │   └── paineis/                            # SidePanelContributor e FooterAction
 ├── src/main/resources/plugin.properties    # descritor (inclui homepage, minAppVersion e dependência)
 ├── pom.xml                                 # build standalone (Java 25)

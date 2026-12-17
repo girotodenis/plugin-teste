@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 
 import com.dsg.nexusmod.di.Inject;
 import com.dsg.nexusmod.osgi.PluginServices;
+import com.dsg.nexusmod.teste.oauth.OAuthExemploController;
 import com.dsg.nexusmod.teste.paineis.ExemploCentralController;
 import com.dsg.nexusmod.teste.paineis.ExemploUiState;
 import com.dsg.nexusmod.teste.showcase.ShowcaseHomeController;
@@ -81,7 +82,9 @@ public class TesteActivator extends Plugin {
 					screen(ShowcaseMenus.ICONES, 7, "FileChooser.upFolderIcon",
 							IconesController::new),
 					screen(ShowcaseMenus.CONFIGURACOES, 8, "FileChooser.detailsViewIcon",
-							() -> new ConfiguracaoController(services != null ? services.settings() : null, services)));
+							() -> new ConfiguracaoController(services != null ? services.settings() : null, services)),
+					screen(ShowcaseMenus.OAUTH, 9, "OptionPane.informationIcon",
+							() -> new OAuthExemploController(services)));
 		}
 
 		private static ScreenDefinition screen(String title, int order, String iconDescription,

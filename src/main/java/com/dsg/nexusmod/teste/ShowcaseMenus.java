@@ -18,6 +18,7 @@ public final class ShowcaseMenus {
 	public static final String CORES = "Paleta de cores";
 	public static final String ICONES = "Ícones";
 	public static final String CONFIGURACOES = "Tema e configurações";
+	public static final String OAUTH = "OAuth";
 
 	private ShowcaseMenus() {
 	}
