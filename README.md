@@ -300,7 +300,7 @@ Pages.
 1. **Atualize a versão** no `pom.xml`:
 
    ```xml
-   <version>1.3.2</version>
+   <version>1.4.0</version>
    ```
 
    Use SemVer (`MAJOR.MINOR.PATCH`). A tag deve ser exatamente `v` + essa
@@ -312,7 +312,7 @@ Pages.
 
    ```bash
    git add pom.xml src/main/resources/plugin.properties
-   git commit -m "Bump plugin version to 1.3.2"
+   git commit -m "Bump plugin version to 1.4.0"
    git push origin main
    ```
 
@@ -320,8 +320,8 @@ Pages.
    mensagem seja publicada em `<notes>` no `plugin.xml`:
 
    ```bash
-   git tag -a v1.3.2 -m "Showcase com menus, exemplos documentados e capturas."
-   git push origin v1.3.2
+   git tag -a v1.4.0 -m "Showcase com menus, exemplos documentados e capturas."
+   git push origin v1.4.0
    ```
 
 4. O workflow irá automaticamente:
@@ -344,7 +344,7 @@ Pages.
    https://girotodenis.github.io/plugin-teste/
    https://girotodenis.github.io/plugin-teste/plugin.xml
    https://girotodenis.github.io/plugin-teste/SHA256SUMS.txt
-   https://girotodenis.github.io/plugin-teste/releases/teste-plugin-1.3.2.jar
+   https://girotodenis.github.io/plugin-teste/releases/teste-plugin-1.4.0.jar
    ```
 
 > Cada versão é imutável: não reutilize nem sobrescreva uma tag/JAR já
@@ -355,9 +355,9 @@ Pages.
 ```bash
 mvn -B -DskipTests package
 python3 scripts/gerar-site.py \
-  --jar target/plugin-teste-1.3.2.jar \
+  --jar target/plugin-teste-1.4.0.jar \
   --properties target/classes/plugin.properties \
-  --version 1.3.2 \
+  --version 1.4.0 \
   --notes "Showcase com menus, exemplos documentados e capturas." \
   --output site
 ```
